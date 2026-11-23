@@ -116,3 +116,5 @@ Installer (2026-11-24, checked against files, not yet run): Packaging/installer.
 - Text size: main window scales TopBarGrid, the broadcast bar content and DevBar with a LayoutTransform (`ApplyUiScale`; web pages are NOT scaled); dialogs are scaled (max 115%) in `WindowTheme` on Loaded via `ThemeManager.ScaleWindow`.
 
 - Layout rule (user decision 2026-11-24): Default layout = TWO rows in the top bar (row 1: menu, tabs, plus, window buttons; row 2: Sync strip + tools). Compact layout = ONE row. Narrow windows in Compact still drop to two rows. Set in `ApplyResponsiveLayout` (`twoRows = !compact || ...`).
+
+- CORRECTION (user decision 2026-11-24, supersedes the "Layout rule" and the title-bar notes above): the window has a SEPARATE slim title bar (`TitleBar`, row 0, 32 px / 28 compact: app icon + "OmniAI Hub" on the left, Minimize/Maximize/Close full height on the right, drag + double-click maximize). It stays free of toolbar items. Row 1 is the single merged toolbar (`TopBar`: menu, tabs, plus, Sync strip, tools; drops to two rows only when the window is narrow). Workspace is row 2, broadcast row 3, dev bar row 4. Do not move toolbar items into the title bar.

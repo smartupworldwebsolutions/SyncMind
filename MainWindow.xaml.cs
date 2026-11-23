@@ -618,8 +618,8 @@ namespace OmniAIHub
                 { c.MinHeight = 0; c.Height = h; }
             RightHalf.ItemHeight = h + 2;
             DevBar.Height = compact ? 14 : 16;
-            TopBar.Padding = compact ? new Thickness(5, 0, 0, 0) : new Thickness(6, 0, 0, 0);
-            BarRow0.MinHeight = compact ? 31 : 39;
+            TopBar.Padding = compact ? new Thickness(5, 3, 5, 3) : new Thickness(6, 4, 6, 4);
+            TitleBar.Height = compact ? 28 : 32;
             foreach (var item in ProviderTabs.Items.OfType<TabItem>()) item.Height = h;
             ApplyResponsiveLayout();
         }
@@ -634,9 +634,9 @@ namespace OmniAIHub
         {
             if (TopBar == null || RightHalf == null || TopBar.ActualWidth < 100) return;
             bool compact = IsCompact;
-            double inner = (TopBar.ActualWidth - 11) / ThemeManager.UiScale - 138 - 6;
+            double inner = (TopBar.ActualWidth - 14) / ThemeManager.UiScale;
 
-            bool small = compact || inner < 800;   // Default layout always has the Sync strip on its own row, so it has the full width
+            bool small = compact || inner < 1060;
             var labelVis = small ? Visibility.Collapsed : Visibility.Visible;
             SyncFromLabel.Visibility = labelVis;
             SyncToLabel.Visibility = labelVis;
@@ -650,7 +650,7 @@ namespace OmniAIHub
             RightHalf.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
             double rightNeeded = RightHalf.DesiredSize.Width + 10;
             double leftMin = compact ? 230 : 340;
-            bool twoRows = !compact || inner < rightNeeded + leftMin;   // Default = two rows (tabs + window buttons, then Sync strip); Compact = one row
+            bool twoRows = inner < rightNeeded + leftMin;
             SyncToLabel.Margin = small ? new Thickness(0) : new Thickness(8, 0, 6, 0);
             if (twoRows == _twoRows && TopBarGrid.RowDefinitions.Count > 0 && (Grid.GetRow(RightHalf) == (twoRows ? 1 : 0))) return;
             _twoRows = twoRows;
@@ -659,9 +659,9 @@ namespace OmniAIHub
                 Grid.SetColumnSpan(LeftHalf, 2);
                 Grid.SetRow(RightHalf, 1);
                 Grid.SetColumn(RightHalf, 0);
-                Grid.SetColumnSpan(RightHalf, 3);
+                Grid.SetColumnSpan(RightHalf, 2);
                 RightHalf.HorizontalAlignment = System.Windows.HorizontalAlignment.Left;
-                RightHalf.Margin = new Thickness(0, 0, 0, 6);
+                RightHalf.Margin = new Thickness(0, 5, 0, 0);
             }
             else
             {
@@ -1229,10 +1229,10 @@ namespace OmniAIHub
             WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
         private void CaptionClose_Click(object sender, RoutedEventArgs e) => Close();
 
-        private void TopBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             // Only empty bar space drags the window; buttons, tabs and drop-downs keep their own clicks
-            for (var d = e.OriginalSource as DependencyObject; d != null && d != TopBar; d = (d is System.Windows.Media.Visual || d is System.Windows.Media.Media3D.Visual3D) ? System.Windows.Media.VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d))
+            for (var d = e.OriginalSource as DependencyObject; d != null && d != TitleBar; d = (d is System.Windows.Media.Visual || d is System.Windows.Media.Media3D.Visual3D) ? System.Windows.Media.VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d))
                 if (d is System.Windows.Controls.Primitives.ButtonBase || d is TabItem || d is System.Windows.Controls.ComboBox || d is System.Windows.Controls.Primitives.ScrollBar) return;
             if (e.ClickCount == 2) { CaptionMax_Click(sender, e); return; }
             if (e.ButtonState == MouseButtonState.Pressed) { try { DragMove(); } catch { } }
