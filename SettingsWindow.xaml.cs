@@ -28,8 +28,6 @@ namespace OmniAIHub
             _openDevTools = openDevTools;
             _savedIds = new HashSet<string>(current.Tabs.Select(t => t.Id));
 
-            var ver = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
-            VersionText.Text = "Version " + (ver?.ToString(3) ?? "1.0.0");
 
             // The dialog edits COPIES; nothing changes until Save. Every new setting must be copied here AND saved in Save_Click.
             ResultSettings = new AppUserSettings
@@ -68,13 +66,11 @@ namespace OmniAIHub
             GeneralPanel.Visibility = panel == GeneralPanel ? Visibility.Visible : Visibility.Collapsed;
             ProvidersPanel.Visibility = panel == ProvidersPanel ? Visibility.Visible : Visibility.Collapsed;
             SyncPanel.Visibility = panel == SyncPanel ? Visibility.Visible : Visibility.Collapsed;
-            AboutPanel.Visibility = panel == AboutPanel ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void NavGeneral_Click(object sender, RoutedEventArgs e) => ShowPanel(GeneralPanel);
         private void NavProviders_Click(object sender, RoutedEventArgs e) => ShowPanel(ProvidersPanel);
         private void NavSync_Click(object sender, RoutedEventArgs e) => ShowPanel(SyncPanel);
-        private void NavAbout_Click(object sender, RoutedEventArgs e) => ShowPanel(AboutPanel);
 
         private void Info(string text) => ProvidersInfo.Text = text;
 
@@ -263,11 +259,6 @@ namespace OmniAIHub
             }
             catch (Exception ex) { Info("Import failed - not a valid OmniAI Hub backup (" + ex.Message + ")."); }
         }
-
-        // ---------- About ----------
-        private void OpenDeveloperPage_Click(object sender, RoutedEventArgs e) => AppLinks.Open(AppLinks.DeveloperPage);
-        private void OpenPrivacyPolicy_Click(object sender, RoutedEventArgs e) => AppLinks.Open(AppLinks.PrivacyPolicy);
-        private void OpenDataFolder_Click(object sender, RoutedEventArgs e) => AppLinks.Open(MainWindow.AppDataDir);
 
         private void Save_Click(object sender, RoutedEventArgs e)
         {

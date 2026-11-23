@@ -49,7 +49,7 @@ namespace OmniAIHub
             e.Handled = true;
             System.Windows.MessageBox.Show(
                 "Something went wrong, but OmniAI Hub kept running.\n\n" + e.Exception.Message +
-                "\n\nDetails were saved to crash.log in the app data folder (Settings > About & Data > Open Profiles & Settings Folder).",
+                "\n\nDetails were saved to crash.log in the app data folder (the ☰ menu > About OmniAI Hub > Your data > Open).",
                 "OmniAI Hub", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 

@@ -19,7 +19,6 @@
         <Button x:Name="NavGeneral" AutomationProperties.Name="General and tray settings" Content="⚙  General &amp; Tray" Style="{StaticResource NavButton}" Click="NavGeneral_Click" />
         <Button x:Name="NavProviders" AutomationProperties.Name="AI tabs and accounts" Content="🤖  AI Tabs &amp; Accounts" Style="{StaticResource NavButton}" Click="NavProviders_Click" />
         <Button x:Name="NavSync" AutomationProperties.Name="Sync engine settings" Content="⚡  Sync Engine" Style="{StaticResource NavButton}" Click="NavSync_Click" />
-        <Button x:Name="NavAbout" AutomationProperties.Name="About and data" Content="ℹ  About &amp; Data" Style="{StaticResource NavButton}" Click="NavAbout_Click" />
       </StackPanel>
     </Border>
 
@@ -178,22 +177,6 @@
         <TextBlock Text="Max Sync Characters per Transfer (default 14000):" Foreground="#9CA3AF" Margin="0,0,0,6" />
         <TextBox x:Name="MaxCharsBox" AutomationProperties.Name="Maximum characters to sync" Width="140" HorizontalAlignment="Left" Background="#161925" Foreground="#FFFFFF" BorderBrush="#2E3448" Padding="8,6" />
       </StackPanel>
-      <!-- Page 4: About & Data -->
-      <StackPanel x:Name="AboutPanel" Grid.Row="0" Visibility="Collapsed">
-        <TextBlock Text="OmniAI Hub" FontSize="18" FontWeight="SemiBold" Foreground="#FFFFFF" Margin="0,0,0,6" />
-        <TextBlock Text="Multi-AI Chat &amp; Sync Workspace (.NET 10 WPF + WebView2 + ONNX)" Foreground="#9CA3AF" Margin="0,0,0,12" />
-        <TextBlock Text="Developer: Smartupworld" FontSize="14" FontWeight="SemiBold" Foreground="#A5B4FC" Margin="0,0,0,8" />
-        <TextBlock x:Name="VersionText" Text="Version" Foreground="#9CA3AF" Margin="0,0,0,8" />
-        <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
-          <Button Content="🌐 Developer Page" ToolTip="smartupworld.com/omni-ai-hub" AutomationProperties.Name="Open developer page" Style="{StaticResource DarkBtn}" Margin="0,0,8,0" Click="OpenDeveloperPage_Click" />
-          <Button Content="🔒 Privacy Policy" ToolTip="smartupworld.com/omni-ai-hub/privacy-policy" AutomationProperties.Name="Open privacy policy" Style="{StaticResource DarkBtn}" Click="OpenPrivacyPolicy_Click" />
-        </StackPanel>
-        <TextBlock Text="• Drag any tab header left/right to reorder tabs." Foreground="#D1D5DB" Margin="0,0,0,6" />
-        <TextBlock Text="• Use Duplicate Acct or + Add AI Tab to log into multiple accounts of the same AI." Foreground="#D1D5DB" Margin="0,0,0,6" />
-        <TextBlock Text="• Use ◫ Split View on the top bar to compare two AIs side-by-side." Foreground="#D1D5DB" Margin="0,0,0,16" />
-        <Button Content="📂 Open Profiles &amp; Settings Folder" HorizontalAlignment="Left" Style="{StaticResource DarkBtn}" Click="OpenDataFolder_Click" />
-      </StackPanel>
-
       <!-- Bottom Save/Cancel -->
       <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
         <Button Content="Cancel" Width="95" Style="{StaticResource DarkBtn}" Margin="0,0,10,0" Click="Cancel_Click" />

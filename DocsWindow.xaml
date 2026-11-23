@@ -87,7 +87,7 @@
         <TextBlock Style="{StaticResource H}" Text="If something does not work" />
         <TextBlock Style="{StaticResource P}" Text="• A blank tab or a message about WebView2: install the free Microsoft WebView2 Runtime from Microsoft's website." />
         <TextBlock Style="{StaticResource P}" Text="• Sync or Broadcast cannot find the chat box: AI websites change their pages from time to time. Update OmniAI Hub, or tell the developer which AI stopped working." />
-        <TextBlock Style="{StaticResource P}" Text="• If the app reports an error it keeps running and writes details to crash.log in the data folder (About > Open Data Folder)." />
+        <TextBlock Style="{StaticResource P}" Text="• If the app reports an error it keeps running and writes details to crash.log in the data folder (☰ menu > About OmniAI Hub > Your data > Open)." />
 
         <TextBlock Style="{StaticResource H}" Text="Your data" />
         <TextBlock Style="{StaticResource P}" Margin="0,0,0,24" Text="Settings, tab list and each tab's login live only on this PC, in the OmniAI Hub data folder. Nothing is uploaded by OmniAI Hub; text you sync or broadcast goes only to the AI websites you choose." />
