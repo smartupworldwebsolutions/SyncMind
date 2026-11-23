@@ -9,7 +9,7 @@ Open items: user has NOT yet run commit 838e929+ (Stage 2: fast start, Synthesiz
 - Claude cannot run Windows tools; the GitHub Windows runner does it. NEXT: run the workflow, download artifacts, read wack-report.xml, fix failures. appcert on a hosted runner may not work headless; if it fails, run WACK on the PC (step 4 below). Installer/MSIX never test-installed on real Windows yet.
 - Installer is unsigned: Windows SmartScreen will warn on direct download until a code-signing certificate is bought.
 
-- RESULT of run 45241479615 (all green): installer 72 MB + Store MSIX 94 MB built. WACK (Server 2025, appcert 10.0.26100): no required failures. Only issues: DPIAwareness WARNING (fixed by adding app.manifest PerMonitorV2, needs re-run to confirm) and OPTIONAL "Blocked executables" FAIL (only Process.Start/ShellExecute references in .NET DLLs + our link opening; optional, ignore). Still to do: user test-install of installer on his PC; Partner Center identity values then re-run workflow with them.
+- RESULT of run 45241479615 (all green): installer 72 MB + Store MSIX 94 MB built. WACK (Server 2025, appcert 10.0.26100): no required failures. Only issues: DPIAwareness WARNING (fixed by app.manifest PerMonitorV2; re-run 45242853683 = WACK OVERALL PASS, only the optional Blocked-executables item remains) and OPTIONAL "Blocked executables" FAIL (only Process.Start/ShellExecute references in .NET DLLs + our link opening; optional, ignore). Still to do: user test-install of installer on his PC; Partner Center identity values then re-run workflow with them.
 
 ## What exists
 Installed Windows desktop app (WPF, .NET 10, WebView2, ONNX). Repo: smartupworldwebsolutions/omniaihub (private, main). See BLUEPRINT.md.
