@@ -100,3 +100,10 @@ Installer (2026-11-24, checked against files, not yet run): Packaging/installer.
 - **TabControl margin trick**: `ProviderTabs Margin="-2,-1,0,1"` cancels the default TabPanel margin so tabs line up with the buttons; if tabs look 1-2 px off after a theme change, adjust there.
 
 - **Tab strip snapping (2026-11-24)**: the left half is a non-filling DockPanel (menu, ‹, `TabsScroll`, ›, ＋ all docked left) so ＋ always sits right after the last visible tab. `UpdateTabArrows()` (queued via `QueueTabArrows`, never run inside a layout pass) measures every tab's `ActualWidth`; if they all fit no arrows; otherwise it sets `TabsScroll.Width` to the exact sum of the whole tabs that fit from `_firstTab` and scrolls to that tab's left edge, so no tab is ever cut in half. ‹ › and the mouse wheel step one tab (`StepTabs`); selecting a tab runs `EnsureSelectedTabVisible`. Needs every tab ActualWidth > 0 (skips until measured).
+
+## 16. Title bar = top bar (window buttons) - checked against code at this commit
+- MainWindow uses WindowChrome (CaptionHeight 0, ResizeBorderThickness 6, no glass, no Aero buttons) so the OS title bar is gone; the top bar (`TopBar`, full width, no margin/corners) is the title bar.
+- `CaptionButtons` (third Auto column of `TopBarGrid`, row 0): Minimize / Maximize-Restore / Close, 46 px wide, full bar height, styles `CaptionButton` / `CaptionCloseButton` in Theme.xaml (Segoe Fluent Icons / MDL2 glyphs E921/E922/E923/E8BB; red hover on close).
+- Drag: `TopBar_MouseLeftButtonDown` (empty bar space only; double-click toggles maximize). Maximized: `UpdateCaptionState` (called from `MainWindow_StateChanged`) pads `RootLayout` by `SystemParameters.WindowResizeBorderThickness` so nothing overhangs the screen - verify on Windows.
+- Other rows (workspace, broadcast, dev bar) carry their own 6 px side margins now (root has none). Responsive code subtracts the caption width (138) in `ApplyResponsiveLayout`; two-row mode spans RightHalf over 3 columns. Bar row heights: `BarRow0.MinHeight` 39 / compact 31.
+- Not available because CaptionHeight is 0: Win11 snap-layout flyout on the maximize button.

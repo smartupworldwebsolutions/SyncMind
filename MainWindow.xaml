@@ -6,7 +6,11 @@
         Background="#0F1117" Foreground="#F3F4F6"
         PreviewKeyDown="Window_PreviewKeyDown">
 
-  <Grid Margin="6,6,6,5">
+  <WindowChrome.WindowChrome>
+    <WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False" />
+  </WindowChrome.WindowChrome>
+
+  <Grid x:Name="RootLayout">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
@@ -15,14 +19,15 @@
     </Grid.RowDefinitions>
 
     <!-- One bar: left half = menu + AI tabs (scrolls with arrows when crowded) + add; right = Sync strip + tools -->
-    <Border x:Name="TopBar" SizeChanged="TopBar_SizeChanged" Grid.Row="0" Background="#161925" BorderBrush="#262B3D" BorderThickness="1" CornerRadius="8" Padding="6,4" Margin="0,0,0,5">
+    <Border x:Name="TopBar" SizeChanged="TopBar_SizeChanged" Grid.Row="0" Background="#161925" BorderBrush="#262B3D" BorderThickness="0,0,0,1" Padding="6,0,0,0" MinHeight="40" MouseLeftButtonDown="TopBar_MouseLeftButtonDown">
       <Grid x:Name="TopBarGrid">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
-          <RowDefinition Height="Auto" />
+          <RowDefinition x:Name="BarRow0" Height="Auto" MinHeight="39" />
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
@@ -72,11 +77,18 @@
           <Button x:Name="SplitViewButton" AutomationProperties.Name="Toggle split view" Content="◫" FontSize="14" ToolTip="Split view - show two AIs side by side (Ctrl+Shift+S)" Style="{StaticResource DarkButton}" Height="28" MinWidth="30" Padding="5,0" Margin="0,0,4,0" VerticalAlignment="Center" Click="SplitViewButton_Click" />
           <Button x:Name="SynthesizeButton" AutomationProperties.Name="Synthesize replies" Content="⚖" FontSize="14" ToolTip="Synthesize - compare the latest replies of several AIs and let a Judge AI write the best answer" Style="{StaticResource DarkButton}" Height="28" MinWidth="30" Padding="5,0" VerticalAlignment="Center" Click="SynthesizeButton_Click" />
         </WrapPanel>
+
+        <!-- Window buttons: full height of the bar, like Chrome -->
+        <StackPanel x:Name="CaptionButtons" Grid.Column="2" Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Stretch" Margin="6,0,0,0">
+          <Button x:Name="CaptionMinButton" AutomationProperties.Name="Minimize" Content="&#xE921;" ToolTip="Minimize" Style="{StaticResource CaptionButton}" Click="CaptionMin_Click" />
+          <Button x:Name="CaptionMaxButton" AutomationProperties.Name="Maximize" Content="&#xE922;" ToolTip="Maximize" Style="{StaticResource CaptionButton}" Click="CaptionMax_Click" />
+          <Button x:Name="CaptionCloseButton" AutomationProperties.Name="Close" Content="&#xE8BB;" ToolTip="Close" Style="{StaticResource CaptionCloseButton}" Click="CaptionClose_Click" />
+        </StackPanel>
       </Grid>
     </Border>
 
     <!-- Workspace Area (Single or Split View) -->
-    <Border Grid.Row="1" BorderBrush="#262B3D" BorderThickness="1" Background="#0F1117">
+    <Border Grid.Row="1" BorderBrush="#262B3D" BorderThickness="1" Background="#0F1117" Margin="6,6,6,0">
       <Grid x:Name="WorkspaceGrid">
         <Grid.ColumnDefinitions>
           <ColumnDefinition x:Name="LeftPaneCol" Width="*" />
@@ -90,7 +102,7 @@
     </Border>
 
     <!-- Bottom: one slim Broadcast row (hide with the arrow, Ctrl+B, or in Settings) -->
-    <Border x:Name="BroadcastBar" Grid.Row="2" Background="#161925" BorderBrush="#262B3D" BorderThickness="1" CornerRadius="8" Padding="8,5" Margin="0,6,0,0">
+    <Border x:Name="BroadcastBar" Grid.Row="2" Background="#161925" BorderBrush="#262B3D" BorderThickness="1" CornerRadius="8" Padding="8,5" Margin="6,6,6,0">
       <DockPanel>
         <Button x:Name="HideBroadcastButton" AutomationProperties.Name="Hide broadcast bar" DockPanel.Dock="Right" Content="▾" ToolTip="Hide this bar (Ctrl+B or the ☰ menu shows it again)" Style="{StaticResource DarkButton}" Padding="10,4" Margin="6,0,0,0" Click="HideBroadcastButton_Click" />
         <Button x:Name="SendButton" AutomationProperties.Name="Broadcast prompt to ticked AIs" DockPanel.Dock="Right" Content="📡 Broadcast" ToolTip="Sends the message typed here to all ticked AI tabs at once" Style="{StaticResource AccentButton}" Padding="14,5" Margin="8,0,0,0" Click="SendButton_Click" />
@@ -106,7 +118,7 @@
       </DockPanel>
     </Border>
     <!-- Developer bar: status on the left, website in the middle, credit on the right -->
-    <Grid x:Name="DevBar" Grid.Row="3" Margin="4,3,4,0" Height="16">
+    <Grid x:Name="DevBar" Grid.Row="3" Margin="10,3,10,5" Height="16">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />

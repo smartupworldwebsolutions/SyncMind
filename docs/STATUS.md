@@ -46,3 +46,5 @@ Installed Windows desktop app (WPF, .NET 10, WebView2, ONNX). Repo: smartupworld
 - Store review / AI-site terms for automating their pages not checked.
 - Package is ~219 MB (self-contained); x64 only.
 - Close (X) can hide to tray (setting HideOnClose); confirm default is acceptable for Store reviewers.
+
+- Title bar pass: top bar now acts as the title bar with full-height Minimize/Maximize/Close (BLUEPRINT 16). Built 0/0; NOT yet seen on Windows (check maximize edges, drag, double-click, narrow window).
