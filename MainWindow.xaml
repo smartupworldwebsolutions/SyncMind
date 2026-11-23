@@ -50,7 +50,7 @@
         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0">
           <TextBlock Text="Sync from" Foreground="#9CA3AF" VerticalAlignment="Center" Margin="0,0,6,0" ToolTip="Take an AI's reply and paste it into another AI" />
           <ComboBox x:Name="SourceProviderCombo" AutomationProperties.Name="Sync from AI" Width="140" ToolTip="The AI whose reply will be copied" SelectionChanged="SyncSelection_Changed" />
-          <TextBlock Text="to" Foreground="#9CA3AF" VerticalAlignment="Center" Margin="0,0,6,0" />
+          <TextBlock Text="to" Foreground="#9CA3AF" VerticalAlignment="Center" Margin="9,0,7,0" />
           <ComboBox x:Name="TargetProviderCombo" AutomationProperties.Name="Sync to AI" Width="140" ToolTip="The AI that will receive the copied text" SelectionChanged="SyncSelection_Changed" />
           <Button x:Name="SwapButton" AutomationProperties.Name="Swap From and To" Content="⇄" ToolTip="Swap the two AIs" Style="{StaticResource DarkButton}" Height="30" Padding="9,0" Margin="5,0,0,0" Click="SwapButton_Click" />
           <ComboBox x:Name="SyncModeCombo" AutomationProperties.Name="What to copy" Width="112" SelectedIndex="0" Margin="6,0,0,0" ToolTip="What to copy: only the last reply, or the last 8 messages for more context" SelectionChanged="SyncSelection_Changed">
