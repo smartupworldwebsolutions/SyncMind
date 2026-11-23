@@ -57,6 +57,8 @@ namespace OmniAIHub
             StateChanged += MainWindow_StateChanged;
             Closing += MainWindow_Closing;
             Loaded += MainWindow_Loaded;
+            SourceInitialized += (_, _) => UpdateCaptionState();
+            LocationChanged += (_, _) => { if (WindowState == WindowState.Maximized) UpdateCaptionState(); };
             Closed += (_, _) =>
             {
                 SaveUserSettings();
@@ -130,6 +132,7 @@ namespace OmniAIHub
 
         private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
         {
+            UpdateCaptionState();   // a window that starts maximized must also be pulled back from the screen edge
             _brain = new SyncBrainService(AppContext.BaseDirectory);
             RebuildTabsAndDropdowns();
             _uiReady = true;
