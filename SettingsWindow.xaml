@@ -5,31 +5,6 @@
         Width="860" Height="560"
         WindowStartupLocation="CenterOwner"
         Background="#0F1117" Foreground="#F3F4F6">
-  <Window.Resources>
-    <Style x:Key="NavButton" TargetType="Button">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Foreground" Value="#D1D5DB" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Padding" Value="14,10" />
-      <Setter Property="HorizontalContentAlignment" Value="Left" />
-      <Setter Property="FontSize" Value="14" />
-      <Setter Property="Cursor" Value="Hand" />
-    </Style>
-    <Style x:Key="DarkBtn" TargetType="Button">
-      <Setter Property="Background" Value="#1E2230" />
-      <Setter Property="Foreground" Value="#E5E7EB" />
-      <Setter Property="BorderBrush" Value="#2E3448" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="Padding" Value="10,6" />
-      <Setter Property="Cursor" Value="Hand" />
-    </Style>
-    <Style x:Key="AccentBtn" TargetType="Button" BasedOn="{StaticResource DarkBtn}">
-      <Setter Property="Background" Value="#6366F1" />
-      <Setter Property="Foreground" Value="#FFFFFF" />
-      <Setter Property="BorderBrush" Value="#818CF8" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
-  </Window.Resources>
 
   <Grid>
     <Grid.ColumnDefinitions>
@@ -68,6 +43,7 @@
           <RowDefinition Height="Auto" />
           <RowDefinition Height="*" />
           <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <TextBlock Grid.Row="0" Text="AI Tabs &amp; Multi-Account Profiles" FontSize="18" FontWeight="SemiBold" Foreground="#FFFFFF" Margin="0,0,0,10" />
@@ -78,12 +54,13 @@
             <ColumnDefinition Width="140" />
           </Grid.ColumnDefinitions>
 
-          <ListBox x:Name="TabsListBox" AutomationProperties.Name="Configured AI tabs" Grid.Column="0" Background="#161925" Foreground="#F3F4F6" BorderBrush="#262B3D" Margin="0,0,10,0">
+          <ListBox x:Name="TabsListBox" AutomationProperties.Name="Configured AI tabs" SelectionChanged="TabsListBox_SelectionChanged" Grid.Column="0" Background="#161925" Foreground="#F3F4F6" BorderBrush="#262B3D" Margin="0,0,10,0">
             <ListBox.ItemTemplate>
               <DataTemplate>
                 <StackPanel Orientation="Horizontal" Margin="4">
                   <CheckBox IsChecked="{Binding Enabled}" Margin="0,0,8,0" VerticalAlignment="Center" />
                   <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="#FFFFFF" Margin="0,0,8,0" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding AccountName}" Foreground="#C7D2FE" FontSize="12" Margin="0,0,8,0" VerticalAlignment="Center" />
                   <TextBlock Text="{Binding Url}" Foreground="#9CA3AF" FontSize="11" VerticalAlignment="Center" />
                 </StackPanel>
               </DataTemplate>
@@ -98,8 +75,34 @@
           </StackPanel>
         </Grid>
 
-        <!-- Add Custom AI / Account Bar -->
+        <!-- Selected tab: account label -->
         <Border Grid.Row="2" Background="#161925" BorderBrush="#262B3D" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,10,0,0">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="190" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Margin="0,0,8,0">
+              <TextBlock Text="Account name (selected tab)" Foreground="#A5B4FC" FontSize="12" Margin="0,0,0,4" />
+              <TextBox x:Name="AccountNameBox" AutomationProperties.Name="Account name of selected tab" ToolTip="A short label such as Work or Personal. Shown on the tab and in the From/To lists." Background="#0F1117" Foreground="#FFFFFF" CaretBrush="#A5B4FC" BorderBrush="#2E3448" Padding="6,5" TextChanged="AccountBox_TextChanged" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Margin="0,0,8,0">
+              <TextBlock Text="Account email (optional)" Foreground="#A5B4FC" FontSize="12" Margin="0,0,0,4" />
+              <TextBox x:Name="AccountEmailBox" AutomationProperties.Name="Account email of selected tab" ToolTip="Type the email you use to log in to this AI. Used only as a label." Background="#0F1117" Foreground="#FFFFFF" CaretBrush="#A5B4FC" BorderBrush="#2E3448" Padding="6,5" TextChanged="AccountBox_TextChanged" />
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+              <TextBlock Text="Show on tabs and lists" Foreground="#A5B4FC" FontSize="12" Margin="0,0,0,4" />
+              <ComboBox x:Name="LabelModeCombo" AutomationProperties.Name="Account label style" ToolTip="Show the account name or the account email next to each AI">
+                <ComboBoxItem Content="Account name" Tag="name" />
+                <ComboBoxItem Content="Account email" Tag="email" />
+              </ComboBox>
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <!-- Add Custom AI / Account Bar -->
+        <Border Grid.Row="3" Background="#161925" BorderBrush="#262B3D" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,10,0,0">
           <StackPanel>
             <TextBlock Text="Add New AI or Second Account (isolated login profile):" Foreground="#A5B4FC" FontSize="12" Margin="0,0,0,6" />
             <Grid>

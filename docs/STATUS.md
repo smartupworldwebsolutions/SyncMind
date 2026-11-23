@@ -1,4 +1,4 @@
-# OmniAI Hub — STATUS (updated 2026-11-23)
+# OmniAI Hub — STATUS (updated 2026-11-23, after UI Phase A)
 
 ## What exists
 Installed Windows desktop app (WPF, .NET 10, WebView2, ONNX). Repo: smartupworldwebsolutions/omniaihub (private, main). See BLUEPRINT.md.
@@ -8,7 +8,10 @@ Installed Windows desktop app (WPF, .NET 10, WebView2, ONNX). Repo: smartupworld
 - 2026-11-23 Store-readiness pass: real icon/tile PNGs + app.ico committed in Assets/ (no runtime generation); Microsoft.Data.Sqlite removed (was unused; fixed NU1903); version 1.0.0; crash handler (crash.log in app data folder); WebView2-missing message; accessibility names on toolbar/settings/tabs; About page shows Developer, Version, Developer Page and Privacy Policy buttons; Packaging/ folder with AppxManifest.xml template and build-msix.ps1.
 - Verified: `dotnet build -c Release` 0 errors 0 warnings; `dotnet publish -r win-x64 --self-contained` gives a complete layout (Linux cross-build with -p:EnableWindowsTargeting=true). NOT run on real Windows by Claude: app launch, MSIX install, WACK.
 
+- 2026-11-23 UI Phase A: shared dark theme (no washed-out hover), pill tabs with colour dot/account badge/x (hides tab), two-section bottom bar (Broadcast with tick pills vs Sync) with plain labels, tooltips and live hints, smart From/To lists ((Current), no self-sync), Account name/email per tab with name-or-email display setting. Builds 0 errors 0 warnings. NOT yet seen running on Windows (XAML styles are only compile-checked).
+
 ## Next (in order)
+0. User: git pull, dotnet run, look at the new UI; report anything ugly/broken (screenshot). Then Phase B (manager upgrade: custom selectors, per-tab clear session/devtools, JSON export/import; bug audit) and Phase C (prompt library, history, shortcuts) after the Store release.
 1. On the PC: git pull, `dotnet run`, quick click-test (tabs, Sync, Settings > About).
 2. Publish pages on smartupworld.com: /omni-ai-hub and /omni-ai-hub/privacy-policy (not created yet).
 3. Reserve app name in Partner Center; copy Identity Name, Publisher, PublisherDisplayName.

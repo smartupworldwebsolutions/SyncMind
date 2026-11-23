@@ -33,6 +33,12 @@ namespace OmniAIHub
         private SyncBrainService? _brain;
         private TrayIconManager? _tray;
         private bool _isExiting = false;
+        private bool _uiReady = false;
+        private bool _updatingCombos = false;
+        private bool _updatingPills = false;
+        private System.Windows.Point _tabDragStart;
+        private TabItem? _tabDragCandidate;
+        private readonly Dictionary<string, System.Windows.Shapes.Ellipse> _tabDots = new(StringComparer.OrdinalIgnoreCase);
 
         public MainWindow()
         {
@@ -115,6 +121,8 @@ namespace OmniAIHub
         {
             _brain = new SyncBrainService(AppContext.BaseDirectory);
             RebuildTabsAndDropdowns();
+            _uiReady = true;
+            UpdateHints();
 
             var enabled = _settings.Tabs.Where(t => t.Enabled).Take(3).ToList();
             StatusText.Text = $"{_brain.StatusSummary} | Loading primary AI tabs...";
@@ -122,15 +130,19 @@ namespace OmniAIHub
             StatusText.Text = $"{_brain.StatusSummary} | Ready ({_settings.Tabs.Count(t => t.Enabled)} AIs configured)";
         }
 
+        private string? ActiveTabId => (ProviderTabs.SelectedItem as TabItem)?.Tag?.ToString();
+        private static string? SelectedTag(System.Windows.Controls.ComboBox c) => (c.SelectedItem as ComboBoxItem)?.Tag?.ToString();
+        private List<AiTabProfile> EnabledTabs() => _settings.Tabs.Where(t => t.Enabled).ToList();
+
         private void RebuildTabsAndDropdowns()
         {
-            string? currentTabId = (ProviderTabs.SelectedItem as TabItem)?.Tag?.ToString();
-            string? currentFromId = (SourceProviderCombo.SelectedItem as ComboBoxItem)?.Tag?.ToString();
-            string? currentToId = (TargetProviderCombo.SelectedItem as ComboBoxItem)?.Tag?.ToString();
+            string? currentTabId = ActiveTabId;
+            string? currentFromId = SelectedTag(SourceProviderCombo);
+            string? currentToId = SelectedTag(TargetProviderCombo);
 
+            _updatingCombos = true;
             ProviderTabs.Items.Clear();
-            SourceProviderCombo.Items.Clear();
-            TargetProviderCombo.Items.Clear();
+            _tabDots.Clear();
 
             var enabledTabs = _settings.Tabs.Where(t => t.Enabled).ToList();
             if (enabledTabs.Count == 0 && _settings.Tabs.Count > 0)
@@ -143,17 +155,17 @@ namespace OmniAIHub
             {
                 var ti = new TabItem
                 {
-                    Header = $"  {tab.Name}  ",
+                    Header = BuildTabHeader(tab),
                     Tag = tab.Id,
-                    AllowDrop = true
+                    AllowDrop = true,
+                    ToolTip = $"{_settings.DisplayName(tab)} - drag to reorder, middle-click to hide"
                 };
-                System.Windows.Automation.AutomationProperties.SetName(ti, tab.Name);
+                System.Windows.Automation.AutomationProperties.SetName(ti, _settings.DisplayName(tab));
+                ti.PreviewMouseLeftButtonDown += TabItem_PreviewMouseLeftButtonDown;
                 ti.PreviewMouseMove += TabItem_PreviewMouseMove;
+                ti.PreviewMouseDown += TabItem_PreviewMouseDown;
                 ti.Drop += TabItem_Drop;
                 ProviderTabs.Items.Add(ti);
-
-                SourceProviderCombo.Items.Add(new ComboBoxItem { Content = tab.Name, Tag = tab.Id });
-                TargetProviderCombo.Items.Add(new ComboBoxItem { Content = tab.Name, Tag = tab.Id });
 
                 if (!_webViews.ContainsKey(tab.Id))
                 {
@@ -162,22 +174,312 @@ namespace OmniAIHub
                     WebViewHostGrid.Children.Add(wv);
                 }
             }
-
-            TargetProviderCombo.Items.Add(new ComboBoxItem { Content = "All Loaded", Tag = "all" });
+            _updatingCombos = false;
 
             SelectTabById(currentTabId ?? enabledTabs.First().Id);
-            SelectComboByTag(SourceProviderCombo, currentFromId ?? enabledTabs.First().Id);
-            SelectComboByTag(TargetProviderCombo, currentToId ?? (enabledTabs.Count > 1 ? enabledTabs[1].Id : enabledTabs.First().Id));
+            _updatingCombos = true;
+            FillSyncCombos(enabledTabs, currentFromId, currentToId);
+            _updatingCombos = false;
+            BuildBroadcastPills(enabledTabs);
             RefreshPaneVisibility();
+            UpdateTabIndicators();
+            UpdateHints();
+        }
+
+        // ---------- AI tab header: colour dot, name, account badge, close button ----------
+        private object BuildTabHeader(AiTabProfile tab)
+        {
+            var panel = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
+
+            System.Windows.Media.Color accent;
+            try { accent = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(DefaultProviders.AccentFor(tab.ProviderType)); }
+            catch { accent = System.Windows.Media.Colors.Gray; }
+            var dot = new System.Windows.Shapes.Ellipse
+            {
+                Width = 9, Height = 9, Margin = new Thickness(0, 1, 8, 0),
+                Fill = new System.Windows.Media.SolidColorBrush(accent),
+                Opacity = _initializedIds.Contains(tab.Id) ? 1.0 : 0.35
+            };
+            _tabDots[tab.Id] = dot;
+            panel.Children.Add(dot);
+
+            panel.Children.Add(new TextBlock { Text = tab.Name, VerticalAlignment = VerticalAlignment.Center });
+
+            string label = _settings.LabelFor(tab);
+            if (label.Length > 0 && !tab.Name.Contains(label, StringComparison.OrdinalIgnoreCase))
+            {
+                if (label.Length > 22) label = label[..21] + "…";
+                panel.Children.Add(new Border
+                {
+                    Background = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#2E3560")),
+                    CornerRadius = new CornerRadius(8),
+                    Padding = new Thickness(7, 1, 7, 2),
+                    Margin = new Thickness(8, 0, 0, 0),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Child = new TextBlock
+                    {
+                        Text = label, FontSize = 11, FontWeight = FontWeights.Normal,
+                        Foreground = System.Windows.Media.Brushes.White
+                    }
+                });
+            }
+
+            var close = new System.Windows.Controls.Button
+            {
+                Style = (Style)FindResource("TabCloseButton"),
+                Tag = tab.Id,
+                ToolTip = "Hide this tab (you can bring it back in Settings > AI Tabs & Accounts)"
+            };
+            System.Windows.Automation.AutomationProperties.SetName(close, $"Hide tab {tab.Name}");
+            close.Click += CloseTabButton_Click;
+            panel.Children.Add(close);
+            return panel;
+        }
+
+        private void UpdateTabIndicators()
+        {
+            foreach (var kv in _tabDots)
+                kv.Value.Opacity = _initializedIds.Contains(kv.Key) ? 1.0 : 0.35;
+        }
+
+        private void CloseTabButton_Click(object sender, RoutedEventArgs e)
+        {
+            e.Handled = true;
+            if (sender is System.Windows.Controls.Button b && b.Tag is string id) HideTab(id);
+        }
+
+        private void HideTab(string id)
+        {
+            var profile = _settings.Tabs.FirstOrDefault(t => t.Id == id);
+            if (profile == null) return;
+            if (_settings.Tabs.Count(t => t.Enabled) <= 1)
+            {
+                StatusText.Text = "At least one AI tab must stay open.";
+                return;
+            }
+            profile.Enabled = false;
+            if (_splitRightTabId == id) { _splitViewActive = false; _splitRightTabId = null; }
+            SaveUserSettings();
+            RebuildTabsAndDropdowns();
+            StatusText.Text = $"Hid the {profile.Name} tab. Bring it back in Settings > AI Tabs & Accounts.";
+        }
+
+        private void TabItem_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ChangedButton == MouseButton.Middle && sender is TabItem t && t.Tag is string id)
+            {
+                e.Handled = true;
+                HideTab(id);
+            }
+        }
+
+        // ---------- drag to reorder (starts only after a real drag distance, so normal clicks never turn into drags) ----------
+        private static bool IsInsideButton(object? source)
+        {
+            var d = source as DependencyObject;
+            while (d != null && d is not TabItem)
+            {
+                if (d is System.Windows.Controls.Button) return true;
+                d = d is System.Windows.Media.Visual ? System.Windows.Media.VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
+            }
+            return false;
+        }
+
+        private void TabItem_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            _tabDragStart = e.GetPosition(null);
+            _tabDragCandidate = IsInsideButton(e.OriginalSource) ? null : sender as TabItem;
         }
 
         private void TabItem_PreviewMouseMove(object sender, System.Windows.Input.MouseEventArgs e)
         {
-            if (e.LeftButton == MouseButtonState.Pressed && sender is TabItem tab)
+            if (e.LeftButton != MouseButtonState.Pressed || _tabDragCandidate == null || !ReferenceEquals(sender, _tabDragCandidate))
+                return;
+            var pos = e.GetPosition(null);
+            if (Math.Abs(pos.X - _tabDragStart.X) < SystemParameters.MinimumHorizontalDragDistance &&
+                Math.Abs(pos.Y - _tabDragStart.Y) < SystemParameters.MinimumVerticalDragDistance)
+                return;
+            var tab = _tabDragCandidate;
+            _tabDragCandidate = null;
+            DragDrop.DoDragDrop(tab, tab, System.Windows.DragDropEffects.Move);
+        }
+
+        // ---------- From / To dropdowns ----------
+        private void FillSyncCombos(List<AiTabProfile> enabledTabs, string? fromId, string? toId)
+        {
+            string? activeId = ActiveTabId;
+            SourceProviderCombo.Items.Clear();
+            foreach (var tab in enabledTabs)
+                SourceProviderCombo.Items.Add(new ComboBoxItem
+                {
+                    Content = _settings.DisplayName(tab) + (tab.Id == activeId ? " (Current)" : ""),
+                    Tag = tab.Id
+                });
+            string from = enabledTabs.Any(t => t.Id == fromId) ? fromId! : (activeId ?? enabledTabs.First().Id);
+            SelectComboByTag(SourceProviderCombo, from);
+            FillTargetCombo(enabledTabs, toId);
+        }
+
+        // The "Paste into" list never contains the "Copy from" tab, so a chat can't be sent back to itself.
+        private void FillTargetCombo(List<AiTabProfile> enabledTabs, string? toId)
+        {
+            string? activeId = ActiveTabId;
+            string? fromId = SelectedTag(SourceProviderCombo);
+            TargetProviderCombo.Items.Clear();
+            var others = enabledTabs.Where(t => t.Id != fromId).ToList();
+            foreach (var tab in others)
+                TargetProviderCombo.Items.Add(new ComboBoxItem
+                {
+                    Content = _settings.DisplayName(tab) + (tab.Id == activeId ? " (Current)" : ""),
+                    Tag = tab.Id
+                });
+            TargetProviderCombo.Items.Add(new ComboBoxItem { Content = "All other loaded AIs", Tag = "all" });
+
+            string pick = toId == "all" || others.Any(t => t.Id == toId) ? toId! : (others.FirstOrDefault()?.Id ?? "all");
+            SelectComboByTag(TargetProviderCombo, pick);
+        }
+
+        private void RefreshComboLabels()
+        {
+            if (!_uiReady || _updatingCombos) return;
+            var enabled = EnabledTabs();
+            if (enabled.Count == 0) return;
+            _updatingCombos = true;
+            FillSyncCombos(enabled, SelectedTag(SourceProviderCombo), SelectedTag(TargetProviderCombo));
+            _updatingCombos = false;
+            UpdateHints();
+        }
+
+        private void SyncSelection_Changed(object sender, SelectionChangedEventArgs e)
+        {
+            if (!_uiReady || _updatingCombos) return;
+            if (ReferenceEquals(sender, SourceProviderCombo))
             {
-                DragDrop.DoDragDrop(tab, tab, System.Windows.DragDropEffects.Move);
+                _updatingCombos = true;
+                FillTargetCombo(EnabledTabs(), SelectedTag(TargetProviderCombo));
+                _updatingCombos = false;
+            }
+            UpdateHints();
+        }
+
+        // ---------- Broadcast target pills ----------
+        private void BuildBroadcastPills(List<AiTabProfile> enabledTabs)
+        {
+            _updatingPills = true;
+            BroadcastPills.Children.Clear();
+            var ids = _settings.BroadcastTabIds ??= enabledTabs.Take(3).Select(t => t.Id).ToList();
+            ids.RemoveAll(i => !enabledTabs.Any(t => t.Id == i));
+            foreach (var tab in enabledTabs)
+            {
+                var pill = new System.Windows.Controls.Primitives.ToggleButton
+                {
+                    Style = (Style)FindResource("PillToggle"),
+                    Content = _settings.DisplayName(tab),
+                    Tag = tab.Id,
+                    IsChecked = ids.Contains(tab.Id),
+                    ToolTip = $"Tick to include {_settings.DisplayName(tab)} when you broadcast a prompt"
+                };
+                System.Windows.Automation.AutomationProperties.SetName(pill, $"Broadcast to {_settings.DisplayName(tab)}");
+                pill.Checked += Pill_Changed;
+                pill.Unchecked += Pill_Changed;
+                BroadcastPills.Children.Add(pill);
+            }
+            _updatingPills = false;
+        }
+
+        private void SyncPillsToSettings()
+        {
+            _settings.BroadcastTabIds = BroadcastPills.Children
+                .OfType<System.Windows.Controls.Primitives.ToggleButton>()
+                .Where(b => b.IsChecked == true)
+                .Select(b => b.Tag?.ToString() ?? "")
+                .Where(i => i.Length > 0).ToList();
+            SaveUserSettings();
+            UpdateHints();
+        }
+
+        private void Pill_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_updatingPills) return;
+            SyncPillsToSettings();
+        }
+
+        private void SetAllPills(bool on)
+        {
+            _updatingPills = true;
+            foreach (var b in BroadcastPills.Children.OfType<System.Windows.Controls.Primitives.ToggleButton>())
+                b.IsChecked = on;
+            _updatingPills = false;
+            SyncPillsToSettings();
+        }
+
+        private void BroadcastAll_Click(object sender, RoutedEventArgs e) => SetAllPills(true);
+        private void BroadcastNone_Click(object sender, RoutedEventArgs e) => SetAllPills(false);
+
+        private List<AiTabProfile> BroadcastTargets()
+        {
+            var ids = _settings.BroadcastTabIds ?? new List<string>();
+            return _settings.Tabs.Where(t => t.Enabled && ids.Contains(t.Id)).ToList();
+        }
+
+        // ---------- Prompt box ----------
+        private void PromptBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (PromptPlaceholder == null) return;
+            PromptPlaceholder.Visibility = string.IsNullOrEmpty(PromptBox.Text) ? Visibility.Visible : Visibility.Collapsed;
+            UpdateHints();
+        }
+
+        private void PromptBox_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+            {
+                e.Handled = true;
+                SendButton_Click(SendButton, new RoutedEventArgs());
             }
         }
+
+        // ---------- Live hints next to the two action buttons ----------
+        private static string JoinNames(IEnumerable<string> names)
+        {
+            var list = names.ToList();
+            return list.Count <= 4 ? string.Join(", ", list) : string.Join(", ", list.Take(3)) + $" +{list.Count - 3} more";
+        }
+
+        private void UpdateHints()
+        {
+            if (!_uiReady) return;
+
+            var targets = BroadcastTargets();
+            bool hasText = !string.IsNullOrWhiteSpace(PromptBox.Text);
+            if (targets.Count == 0)
+                BroadcastHint.Text = "Tick at least one AI above first.";
+            else
+            {
+                string who = JoinNames(targets.Select(t => _settings.DisplayName(t)));
+                BroadcastHint.Text = hasText
+                    ? $"Ready - will send to {targets.Count} AI{(targets.Count == 1 ? "" : "s")}: {who}"
+                    : $"Type a prompt above. It will go to {targets.Count} AI{(targets.Count == 1 ? "" : "s")}: {who}";
+            }
+
+            var src = _settings.Tabs.FirstOrDefault(t => t.Id == SelectedTag(SourceProviderCombo));
+            string? dstTag = SelectedTag(TargetProviderCombo);
+            var dst = _settings.Tabs.FirstOrDefault(t => t.Id == dstTag);
+            bool last = (SelectedTag(SyncModeCombo) ?? "last") == "last";
+            string what = last ? "last reply" : "last 8 messages";
+            if (src == null)
+                SyncHint.Text = "Pick which AI to copy from.";
+            else if (dstTag == "all")
+                SyncHint.Text = $"Ready - will copy {_settings.DisplayName(src)}'s {what} into every other loaded AI";
+            else if (dst == null)
+                SyncHint.Text = "Add a second AI tab to relay replies between AIs.";
+            else
+                SyncHint.Text = $"Ready - will copy {_settings.DisplayName(src)}'s {what} into {_settings.DisplayName(dst)}" +
+                                (_settings.AutoSendOnSync ? "" : " (you press Send there)");
+        }
+
+        private void BroadcastSay(string message) { StatusText.Text = message; BroadcastHint.Text = message; }
+        private void SyncSay(string message) { StatusText.Text = message; SyncHint.Text = message; }
 
         private void TabItem_Drop(object sender, System.Windows.DragEventArgs e)
         {
@@ -246,6 +548,7 @@ namespace OmniAIHub
                 _initializedIds.Remove(profile.Id);
                 StatusText.Text = $"Failed loading {profile.Name}: {ex.Message}";
             }
+            UpdateTabIndicators();
         }
 
         private async void ProviderTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -256,6 +559,7 @@ namespace OmniAIHub
                 if (profile != null)
                 {
                     RefreshPaneVisibility();
+                    RefreshComboLabels();
                     await EnsureTabLoadedAsync(profile);
                 }
             }
@@ -323,6 +627,7 @@ namespace OmniAIHub
                 var fresh = new WebView2 { Visibility = Visibility.Visible };
                 _webViews[id] = fresh;
                 WebViewHostGrid.Children.Add(fresh);
+                UpdateTabIndicators();
                 StatusText.Text = "Tab hibernated to free RAM. Click Reload or switch back to wake it.";
             }
         }
@@ -368,16 +673,18 @@ namespace OmniAIHub
 
         private void SwapButton_Click(object sender, RoutedEventArgs e)
         {
-            string? srcId = (SourceProviderCombo.SelectedItem as ComboBoxItem)?.Tag?.ToString();
-            string? dstId = (TargetProviderCombo.SelectedItem as ComboBoxItem)?.Tag?.ToString();
+            string? srcId = SelectedTag(SourceProviderCombo);
+            string? dstId = SelectedTag(TargetProviderCombo);
             if (string.IsNullOrWhiteSpace(srcId) || string.IsNullOrWhiteSpace(dstId) || dstId == "all")
             {
-                StatusText.Text = "Select a specific 'To:' AI to rotate.";
+                SyncSay("Pick one specific AI in 'Paste into' to swap.");
                 return;
             }
+            _updatingCombos = true;
             SelectComboByTag(SourceProviderCombo, dstId);
-            SelectComboByTag(TargetProviderCombo, srcId);
-            StatusText.Text = "Rotated From <-> To.";
+            FillTargetCombo(EnabledTabs(), srcId);
+            _updatingCombos = false;
+            UpdateHints();
         }
 
         private async void ReloadTabButton_Click(object sender, RoutedEventArgs e)
@@ -455,17 +762,18 @@ namespace OmniAIHub
 
         private async void SyncNowButton_Click(object sender, RoutedEventArgs e)
         {
-            string? srcId = (SourceProviderCombo.SelectedItem as ComboBoxItem)?.Tag?.ToString();
-            string? dstChoice = (TargetProviderCombo.SelectedItem as ComboBoxItem)?.Tag?.ToString();
-            bool lastReplyOnly = ((SyncModeCombo.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "last") == "last";
+            string? srcId = SelectedTag(SourceProviderCombo);
+            string? dstChoice = SelectedTag(TargetProviderCombo);
+            bool lastReplyOnly = (SelectedTag(SyncModeCombo) ?? "last") == "last";
 
             var srcProfile = _settings.Tabs.FirstOrDefault(t => t.Id == srcId);
             if (srcProfile == null || !_webViews.TryGetValue(srcProfile.Id, out var srcView))
             {
-                StatusText.Text = "Select a valid 'From:' AI.";
+                SyncSay("Pick an AI in 'Copy from' first.");
                 return;
             }
 
+            string srcName = _settings.DisplayName(srcProfile);
             await EnsureTabLoadedAsync(srcProfile);
 
             var targets = dstChoice == "all"
@@ -474,17 +782,17 @@ namespace OmniAIHub
 
             if (targets.Count == 0)
             {
-                StatusText.Text = $"Pick a different 'To:' AI than {srcProfile.Name}.";
+                SyncSay($"Pick a different AI in 'Paste into' than {srcName}.");
                 return;
             }
 
-            StatusText.Text = $"Reading from {srcProfile.Name}...";
+            SyncSay($"Reading from {srcName}...");
             string transcript = await WebViewBridge.ExtractTranscriptAsync(
                 srcView, srcProfile.ProviderType, srcProfile.Name, lastReplyOnly, _settings.MaxSyncChars);
 
             if (string.IsNullOrWhiteSpace(transcript))
             {
-                StatusText.Text = $"No messages found in {srcProfile.Name} tab yet.";
+                SyncSay($"No messages found in {srcName} tab yet.");
                 return;
             }
 
@@ -494,14 +802,14 @@ namespace OmniAIHub
                 if (!_warnedDuplicatePairs.Contains(pairKey))
                 {
                     _warnedDuplicatePairs.Add(pairKey);
-                    StatusText.Text = $"{srcProfile.Name} unchanged — click Sync Now again to force resend.";
+                    SyncSay($"{srcName} unchanged — click Sync Reply Now again to force resend.");
                     return;
                 }
             }
             _warnedDuplicatePairs.Remove(pairKey);
 
             var sb = new StringBuilder();
-            sb.AppendLine($"[Synced from {srcProfile.Name}]");
+            sb.AppendLine($"[Synced from {srcName}]");
             sb.AppendLine(transcript);
             string syncPacket = sb.ToString().Trim();
             _lastSyncLog = syncPacket;
@@ -513,7 +821,7 @@ namespace OmniAIHub
             foreach (var target in targets)
             {
                 await EnsureTabLoadedAsync(target);
-                StatusText.Text = $"Sending {srcProfile.Name} -> {target.Name}...";
+                SyncSay($"Sending {srcName} -> {_settings.DisplayName(target)}...");
                 string res = await WebViewBridge.InjectAndSendAsync(
                     _webViews[target.Id], target.Name, syncPacket, target.InputSelector, target.SendButtonSelector, _settings.AutoSendOnSync);
                 results.Add(res);
@@ -521,7 +829,7 @@ namespace OmniAIHub
             }
 
             _lastSyncedByPair[pairKey] = transcript;
-            StatusText.Text = $"Synced [{srcProfile.Name}] -> {string.Join(" | ", results)}";
+            SyncSay($"Synced [{srcName}] -> {string.Join(" | ", results)}");
         }
 
         private async void SendButton_Click(object sender, RoutedEventArgs e)
@@ -529,21 +837,46 @@ namespace OmniAIHub
             string prompt = PromptBox.Text.Trim();
             if (string.IsNullOrEmpty(prompt))
             {
-                StatusText.Text = "Enter a prompt first.";
+                BroadcastSay("Type a prompt in the box first.");
+                PromptBox.Focus();
                 return;
             }
 
-            var loadedTabs = _settings.Tabs.Where(t => t.Enabled && _initializedIds.Contains(t.Id)).ToList();
-            StatusText.Text = $"Broadcasting to {loadedTabs.Count} loaded AI tabs...";
-
-            var results = new List<string>();
-            foreach (var tab in loadedTabs)
+            var targets = BroadcastTargets();
+            if (targets.Count == 0)
             {
-                string r = await WebViewBridge.InjectAndSendAsync(
-                    _webViews[tab.Id], tab.Name, prompt, tab.InputSelector, tab.SendButtonSelector, true);
-                results.Add(r);
+                BroadcastSay("Tick at least one AI above first.");
+                return;
             }
-            StatusText.Text = string.Join(" | ", results);
+
+            SendButton.IsEnabled = false;
+            var results = new List<string>();
+            try
+            {
+                int i = 0;
+                foreach (var tab in targets)
+                {
+                    i++;
+                    string name = _settings.DisplayName(tab);
+                    BroadcastSay($"Sending to {name} ({i}/{targets.Count})...");
+                    try
+                    {
+                        await EnsureTabLoadedAsync(tab);
+                        string r = await WebViewBridge.InjectAndSendAsync(
+                            _webViews[tab.Id], tab.Name, prompt, tab.InputSelector, tab.SendButtonSelector, true);
+                        results.Add(r);
+                    }
+                    catch (Exception ex)
+                    {
+                        results.Add($"{name}: failed ({ex.Message})");
+                    }
+                }
+                BroadcastSay(string.Join(" | ", results));
+            }
+            finally
+            {
+                SendButton.IsEnabled = true;
+            }
         }
     }
 }

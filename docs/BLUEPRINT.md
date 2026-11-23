@@ -1,8 +1,8 @@
 # OmniAI Hub — BLUEPRINT
-Sections last checked against real code: 2026-11-23 (files read in full unless noted).
+Sections last checked against real code: 2026-11-23 after UI Phase A (files read in full unless noted).
 
 ## Index
-1 Overview · 2 Storage & packaging rules · 3 Startup & errors · 4 Tabs/WebView · 5 Sync engine · 6 Settings & About · 7 Tray · 8 Packaging · 9 Traps & past mistakes
+1 Overview · 10 Theme & UI (Phase A) · 2 Storage & packaging rules · 3 Startup & errors · 4 Tabs/WebView · 5 Sync engine · 6 Settings & About · 7 Tray · 8 Packaging · 9 Traps & past mistakes
 
 ## 1 Overview
 WPF app, net10.0-windows10.0.19041.0, WinExe. Packages: Microsoft.Web.WebView2, Microsoft.ML.OnnxRuntime. Namespace OmniAIHub. Developer: Smartupworld. Pages: https://smartupworld.com/omni-ai-hub and /omni-ai-hub/privacy-policy.
@@ -17,13 +17,13 @@ WPF app, net10.0-windows10.0.19041.0, WinExe. Packages: Microsoft.Web.WebView2, 
 OnStartup: hook DispatcherUnhandledException + AppDomain.UnhandledException -> crash.log + friendly box; check WebView2 runtime (GetAvailableBrowserVersionString) and offer download link. MainWindow ctor: create folders, LoadUserSettings (bad JSON -> defaults), icon, tray. Loaded: SyncBrainService, build tabs, load first 3 enabled tabs in parallel.
 
 ## 4 Tabs / WebView (MainWindow.xaml.cs)
-Settings.Tabs = list of AiTabProfile (Id, Name, Url, LastUrl, Enabled). Defaults in ProviderModels.cs (10 AIs). EnsureTabLoadedAsync creates CoreWebView2Environment with the tab's profile folder, navigates (waits NavigationCompleted up to 5 s). Failures are caught per tab and shown in StatusText. Tab headers are draggable; Split View shows 2 tabs; Sleep hibernates a tab.
+Settings.Tabs = list of AiTabProfile (Id, Name, ProviderType, Url, LastUrl, Enabled, selectors, AccountName, AccountEmail). Defaults in ProviderModels.cs (10 AIs; DefaultProviders.AccentFor = tab dot colour). RebuildTabsAndDropdowns builds tab headers (BuildTabHeader: colour dot, name, account badge, x button), the From/To lists and the broadcast pills. EnsureTabLoadedAsync creates CoreWebView2Environment with the tab's profile folder, navigates (waits NavigationCompleted up to 5 s); failures are caught per tab. Tab x button and middle-click only HIDE the tab (Enabled=false); re-enable in Settings. Drag-to-reorder starts only after a real drag distance. The dot is bright when the tab is loaded, dim when not (it is NOT a reply detector). Split View shows 2 tabs; Sleep unloads a tab.
 
 ## 5 Sync engine (WebViewBridge.cs, SyncBrainService.cs, Config/selectors.json)
 Reads last reply or recent 8 messages from the source tab (cap = MaxChars, default 14,000), cleans boilerplate, injects into destination input using DOM nodes (sites block innerHTML), waits ~450 ms, clicks Send. SyncBrainService loads Models\sync-brain-int8.onnx + vocab.txt; if missing or failing it reports a status and the app keeps working. (WebViewBridge internals: reviewed only at overview level — re-read before changing.)
 
 ## 6 Settings & About (SettingsWindow.xaml/.cs)
-Pages: General & Tray, AI Tabs & Accounts, Sync Engine, About & Data. About shows Developer: Smartupworld, Version (from assembly), Developer Page + Privacy Policy buttons, Open Profiles & Settings Folder.
+Pages: General & Tray, AI Tabs & Accounts, Sync Engine, About & Data. AI Tabs page: list (enable checkbox, name, account name), Account name / Account email boxes for the selected tab, "Show on tabs and lists" (name or email = AppUserSettings.AccountLabelMode), move/duplicate/remove, add custom AI. The dialog works on COPIES of settings and tabs: any new field must be copied in the SettingsWindow constructor AND returned in ResultSettings, or it is lost on Save (this already bit once: BroadcastTabIds/AccountLabelMode are copied there). About shows Developer, Version, Developer Page + Privacy Policy buttons.
 
 ## 7 Tray (TrayIconManager.cs)
 NotifyIcon from Assets\StoreLogo.png. Minimize behaviour is handled in MainWindow via settings (MinimizeToTray default false). Close can hide to tray when HideOnClose is on.
@@ -36,3 +36,11 @@ AppxManifest.xml template ({{IDENTITY_NAME}}, {{PUBLISHER}}, {{VERSION}}, {{PUBL
 - In App.xaml.cs, `MainWindow` means Application.MainWindow; use OmniAIHub.MainWindow for the class.
 - PowerShell find/replace scripts from other AIs silently skip when text differs; check `git diff` after.
 - Publisher in the test cert must equal Publisher in the manifest or install fails.
+
+## 10 Theme & UI (Phase A, 2026-11-23)
+- Theme.xaml (merged in App.xaml) holds ALL styles: DarkButton/DarkBtn, AccentButton/AccentBtn, NavButton, TabCloseButton, PillToggle, implicit styles for TabItem, ComboBox, ComboBoxItem, ListBoxItem. Rule: text is always #FFFFFF; hover only changes surface+border (normal #1C2033 -> hover #262C47 / border #4F5B93; accent #4338CA -> #4F46E5; pressed #141726 / #3730A3). Do NOT add local button styles in windows (a local style silently overrides the theme).
+- Bottom bar has two sections: (1) Broadcast: tick pills (AppUserSettings.BroadcastTabIds, default first 3 enabled tabs), prompt box (Ctrl+Enter sends), Broadcast button, live hint; (2) Sync: "Copy from" / "Paste into" / "What to copy" + Sync button + live hint. Names kept: SourceProviderCombo, TargetProviderCombo, SyncModeCombo, SwapButton, SyncNowButton, SendButton, PromptBox.
+- "Copy from" marks the active tab "(Current)". "Paste into" never lists the From tab, plus "All other loaded AIs". Labels come from AppUserSettings.DisplayName(tab) = "Claude (Work)".
+- Broadcast loads any ticked tab that is not loaded yet, then sends (before, only already-loaded tabs received it).
+- Combo rebuilds are guarded by _updatingCombos/_uiReady so SelectionChanged cannot loop.
+- Not built yet: email auto-detect from the page, reply-ready dot (Phase B/C).

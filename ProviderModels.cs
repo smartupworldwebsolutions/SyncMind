@@ -1,10 +1,19 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 
 namespace OmniAIHub
 {
-    public class AiTabProfile
+    public class AiTabProfile : INotifyPropertyChanged
     {
+        public event PropertyChangedEventHandler? PropertyChanged;
+        private string _accountName = "";
+        private string _accountEmail = "";
+        /// <summary>Short label for this login, e.g. "Work" or "Personal". Shown in tabs and dropdowns.</summary>
+        public string AccountName { get => _accountName; set { _accountName = value ?? ""; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(AccountName))); } }
+        /// <summary>Optional email of this login (typed in by the user).</summary>
+        public string AccountEmail { get => _accountEmail; set { _accountEmail = value ?? ""; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(AccountEmail))); } }
+
         public string Id { get; set; } = Guid.NewGuid().ToString("N")[..8];
         public string Name { get; set; } = "Custom AI";
         public string ProviderType { get; set; } = "custom";
@@ -23,11 +32,48 @@ namespace OmniAIHub
         public bool AutoSendOnSync { get; set; } = true;
         public bool AutoSwitchTabOnSync { get; set; } = true;
         public int MaxSyncChars { get; set; } = 14000;
+        /// <summary>"name" or "email": which account label is shown in tab headers and dropdowns.</summary>
+        public string AccountLabelMode { get; set; } = "name";
+        /// <summary>Tab ids ticked as broadcast targets. null = default (first three enabled tabs).</summary>
+        public List<string>? BroadcastTabIds { get; set; }
         public List<AiTabProfile> Tabs { get; set; } = new();
+
+        public string LabelFor(AiTabProfile t)
+        {
+            string first = AccountLabelMode == "email" ? t.AccountEmail : t.AccountName;
+            string second = AccountLabelMode == "email" ? t.AccountName : t.AccountEmail;
+            string label = !string.IsNullOrWhiteSpace(first) ? first.Trim() : (second ?? "").Trim();
+            return label;
+        }
+
+        /// <summary>"Claude (Work)" - or just "Claude" when there is no label.</summary>
+        public string DisplayName(AiTabProfile t)
+        {
+            string label = LabelFor(t);
+            if (label.Length == 0 || t.Name.Contains(label, System.StringComparison.OrdinalIgnoreCase)) return t.Name;
+            if (label.Length > 26) label = label[..25] + "…";
+            return $"{t.Name} ({label})";
+        }
     }
 
     public static class DefaultProviders
     {
+        /// <summary>Colour of the small dot shown on each AI tab.</summary>
+        public static string AccentFor(string providerType) => providerType switch
+        {
+            "gemini" => "#4285F4",
+            "chatgpt" => "#10A37F",
+            "claude" => "#D97757",
+            "deepseek" => "#4D6BFE",
+            "mistral" => "#FA520F",
+            "perplexity" => "#20B8CD",
+            "grok" => "#E5E7EB",
+            "kimi" => "#8B5CF6",
+            "copilot" => "#0EA5E9",
+            "deepai" => "#F59E0B",
+            _ => "#9CA3AF"
+        };
+
         public static List<AiTabProfile> GetDefaults() => new()
         {
             new AiTabProfile

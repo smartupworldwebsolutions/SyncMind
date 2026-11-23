@@ -22,7 +22,9 @@ namespace OmniAIHub
                 HideOnClose = current.HideOnClose,
                 AutoSendOnSync = current.AutoSendOnSync,
                 AutoSwitchTabOnSync = current.AutoSwitchTabOnSync,
-                MaxSyncChars = current.MaxSyncChars > 0 ? current.MaxSyncChars : 14000
+                MaxSyncChars = current.MaxSyncChars > 0 ? current.MaxSyncChars : 14000,
+                AccountLabelMode = current.AccountLabelMode == "email" ? "email" : "name",
+                BroadcastTabIds = current.BroadcastTabIds == null ? null : new System.Collections.Generic.List<string>(current.BroadcastTabIds)
             };
 
             _tabs = new ObservableCollection<AiTabProfile>(current.Tabs.Select(t => new AiTabProfile
@@ -35,7 +37,9 @@ namespace OmniAIHub
                 Enabled = t.Enabled,
                 InputSelector = t.InputSelector,
                 SendButtonSelector = t.SendButtonSelector,
-                LastMessageSelector = t.LastMessageSelector
+                LastMessageSelector = t.LastMessageSelector,
+                AccountName = t.AccountName,
+                AccountEmail = t.AccountEmail
             }));
 
             TabsListBox.ItemsSource = _tabs;
@@ -44,6 +48,8 @@ namespace OmniAIHub
             AutoSendSyncBox.IsChecked = ResultSettings.AutoSendOnSync;
             AutoSwitchTabBox.IsChecked = ResultSettings.AutoSwitchTabOnSync;
             MaxCharsBox.Text = ResultSettings.MaxSyncChars.ToString();
+            LabelModeCombo.SelectedIndex = ResultSettings.AccountLabelMode == "email" ? 1 : 0;
+            AccountNameBox.IsEnabled = AccountEmailBox.IsEnabled = false;
 
             if (openProvidersTab) ShowPanel(ProvidersPanel);
             else ShowPanel(GeneralPanel);
@@ -61,6 +67,32 @@ namespace OmniAIHub
         private void NavProviders_Click(object sender, RoutedEventArgs e) => ShowPanel(ProvidersPanel);
         private void NavSync_Click(object sender, RoutedEventArgs e) => ShowPanel(SyncPanel);
         private void NavAbout_Click(object sender, RoutedEventArgs e) => ShowPanel(AboutPanel);
+
+        private bool _loadingDetails;
+
+        private void TabsListBox_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+        {
+            _loadingDetails = true;
+            if (TabsListBox.SelectedItem is AiTabProfile t)
+            {
+                AccountNameBox.IsEnabled = AccountEmailBox.IsEnabled = true;
+                AccountNameBox.Text = t.AccountName;
+                AccountEmailBox.Text = t.AccountEmail;
+            }
+            else
+            {
+                AccountNameBox.IsEnabled = AccountEmailBox.IsEnabled = false;
+                AccountNameBox.Text = AccountEmailBox.Text = "";
+            }
+            _loadingDetails = false;
+        }
+
+        private void AccountBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+        {
+            if (_loadingDetails || TabsListBox.SelectedItem is not AiTabProfile t) return;
+            t.AccountName = AccountNameBox.Text.Trim();
+            t.AccountEmail = AccountEmailBox.Text.Trim();
+        }
 
         private void MoveUp_Click(object sender, RoutedEventArgs e)
         {
@@ -88,7 +120,8 @@ namespace OmniAIHub
             var clone = new AiTabProfile
             {
                 Id = $"{src.ProviderType}-{Guid.NewGuid().ToString("N")[..6]}",
-                Name = $"{src.Name} (Acct 2)",
+                Name = src.Name,
+                AccountName = string.IsNullOrWhiteSpace(src.AccountName) ? "Account 2" : src.AccountName + " 2",
                 ProviderType = src.ProviderType,
                 Url = src.Url,
                 Enabled = true,
@@ -155,6 +188,7 @@ namespace OmniAIHub
             ResultSettings.AutoSendOnSync = AutoSendSyncBox.IsChecked == true;
             ResultSettings.AutoSwitchTabOnSync = AutoSwitchTabBox.IsChecked == true;
             ResultSettings.MaxSyncChars = int.TryParse(MaxCharsBox.Text, out int c) && c >= 2000 ? c : 14000;
+            ResultSettings.AccountLabelMode = (LabelModeCombo.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag?.ToString() == "email" ? "email" : "name";
             ResultSettings.Tabs = _tabs.ToList();
             DialogResult = true;
             Close();
