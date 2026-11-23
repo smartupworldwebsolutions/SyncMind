@@ -69,6 +69,7 @@ namespace OmniAIHub
 
         private void ApplyWindowIcon(string assetsDir)
         {
+            if (Icon != null) return;   // the XAML (embedded app.ico) already set it; this is only a fallback
             try
             {
                 string? iconPath = new[]
@@ -95,6 +96,13 @@ namespace OmniAIHub
                 {
                     string json = File.ReadAllText(SettingsFilePath);
                     _settings = JsonSerializer.Deserialize<AppUserSettings>(json) ?? new AppUserSettings();
+                }
+                if (_settings.SettingsVersion < 2)
+                {
+                    // v1.0 layout: the Broadcast bar starts hidden (Settings or Ctrl+B brings it back). Done once.
+                    _settings.ShowBroadcastBar = false;
+                    _settings.SettingsVersion = 2;
+                    SaveUserSettings();
                 }
             }
             catch
@@ -503,6 +511,34 @@ namespace OmniAIHub
         }
 
         private void MenuNewTab_Click(object sender, RoutedEventArgs e) => OpenSettings(true);
+        private void MenuSyncLog_Click(object sender, RoutedEventArgs e) => SyncLogButton_Click(sender, e);
+        private void DevCredit_Click(object sender, MouseButtonEventArgs e) => AppLinks.Open(AppLinks.Website);
+
+        // ---------- Tab strip arrows (shown only when the tabs are wider than the space they get) ----------
+        private void UpdateTabArrows()
+        {
+            if (LeftHalf == null || !IsLoaded) return;
+            double fixedWidth = MenuButton.ActualWidth + MenuButton.Margin.Left + MenuButton.Margin.Right
+                              + QuickAddAiButton.ActualWidth + QuickAddAiButton.Margin.Left + QuickAddAiButton.Margin.Right;
+            bool overflow = ProviderTabs.ActualWidth > LeftHalf.ActualWidth - fixedWidth + 0.5;
+            var vis = overflow ? Visibility.Visible : Visibility.Collapsed;
+            if (TabsLeftArrow.Visibility != vis) { TabsLeftArrow.Visibility = vis; TabsRightArrow.Visibility = vis; }
+            TabsLeftArrow.IsEnabled = TabsScroll.HorizontalOffset > 0.5;
+            TabsRightArrow.IsEnabled = TabsScroll.HorizontalOffset < TabsScroll.ScrollableWidth - 0.5;
+        }
+
+        private void LeftHalf_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateTabArrows();
+        private void ProviderTabs_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateTabArrows();
+        private void TabsScroll_ScrollChanged(object sender, ScrollChangedEventArgs e) => UpdateTabArrows();
+        private void TabsLeftArrow_Click(object sender, RoutedEventArgs e) => TabsScroll.ScrollToHorizontalOffset(Math.Max(0, TabsScroll.HorizontalOffset - 180));
+        private void TabsRightArrow_Click(object sender, RoutedEventArgs e) => TabsScroll.ScrollToHorizontalOffset(TabsScroll.HorizontalOffset + 180);
+        private void TabsScroll_MouseWheel(object sender, MouseWheelEventArgs e)
+        {
+            if (TabsScroll.ScrollableWidth <= 0) return;
+            TabsScroll.ScrollToHorizontalOffset(TabsScroll.HorizontalOffset - e.Delta);
+            e.Handled = true;
+        }
+
         private void MenuReopen_Click(object sender, RoutedEventArgs e) => ReopenClosedTab();
         private void MenuSynthesize_Click(object sender, RoutedEventArgs e) => _ = SynthesizeAsync();
         private void SynthesizeButton_Click(object sender, RoutedEventArgs e) => _ = SynthesizeAsync();
@@ -758,6 +794,7 @@ namespace OmniAIHub
         {
             if (ProviderTabs.SelectedItem is TabItem tab && tab.Tag is string id)
             {
+                _ = Dispatcher.BeginInvoke(new Action(() => tab.BringIntoView()), System.Windows.Threading.DispatcherPriority.Loaded);
                 var profile = _settings.Tabs.FirstOrDefault(t => t.Id == id);
                 if (profile != null)
                 {
@@ -905,21 +942,6 @@ namespace OmniAIHub
                 else if (_webViews.TryGetValue(id, out var view))
                     view.CoreWebView2?.Reload();
                 StatusText.Text = $"Reloaded {profile.Name}.";
-            }
-        }
-
-        private void NewChatButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (ProviderTabs.SelectedItem is TabItem tab && tab.Tag is string id)
-            {
-                var profile = _settings.Tabs.FirstOrDefault(t => t.Id == id);
-                if (profile != null && _webViews.TryGetValue(id, out var view) && view.CoreWebView2 != null)
-                {
-                    profile.LastUrl = profile.Url;
-                    SaveUserSettings();
-                    view.CoreWebView2.Navigate(profile.Url);
-                    StatusText.Text = $"Started fresh chat in {profile.Name}.";
-                }
             }
         }
 

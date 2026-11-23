@@ -82,3 +82,11 @@ Installer (2026-11-24, checked against files, not yet run): Packaging/installer.
 - **Store safety**: every automated send is started by a user click; no loops between AIs.
 
 - **Docs window directive section (2026-11-24)**: `DocsWindow.xaml` `DirectiveBox` + `CopyDirectiveButton`; `CopyDirective_Click` in DocsWindow.xaml.cs uses `System.Windows.Clipboard` (try/catch, falls back to select-all) and resets the label after 2 s. Menu paths for each AI are plain text in the XAML and will go stale when those sites rename menus.
+
+## 14 Layout pass (2026-11-24)
+- **Top bar** (MainWindow.xaml row 0): 2-column Grid. Left `*` = `LeftHalf` DockPanel: `MenuButton`, `TabsLeftArrow`, `QuickAddAiButton` (icon only), `TabsRightArrow`, then `TabsScroll` ScrollViewer holding `ProviderTabs`. Right `Auto` = Sync strip + tool icons (Reload, Sleep, Split, Synthesize, Settings). Arrows appear only when `ProviderTabs.ActualWidth` > space left after menu + add button (`UpdateTabArrows`); selected tab is scrolled into view in `ProviderTabs_SelectionChanged`; mouse wheel scrolls tabs.
+- **Rows**: 0 bar, 1 workspace, 2 BroadcastBar, 3 `DevBar` (holds `StatusText` + developer credit link -> AppLinks.Website). All `StatusText.Text = ...` code unchanged.
+- **Removed**: NewChatButton (+ handler). **Moved**: Sync log -> ☰ `MenuSyncLog_Click` (reuses `SyncLogButton_Click`).
+- **Broadcast bar default off**: `ShowBroadcastBar=false` default plus one-time migration in `LoadUserSettings` using `AppUserSettings.SettingsVersion` (2). TRAP: `SettingsWindow` must copy `SettingsVersion` (done) or the migration repeats every start.
+- **Icon**: `Assets/app.ico` is also an embedded `<Resource>`; `Window Icon="Assets/app.ico"`; `ApplyWindowIcon` is only a fallback.
+- Fixed widths: Sync combos 128/128/104/136; right side needs about 925 px, so MinWidth 1260.

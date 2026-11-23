@@ -54,7 +54,9 @@ namespace OmniAIHub
         /// <summary>Tab ids ticked as broadcast targets. null = default (first three enabled tabs).</summary>
         public List<string>? BroadcastTabIds { get; set; }
         /// <summary>Show the slim Broadcast bar at the bottom (Ctrl+B toggles).</summary>
-        public bool ShowBroadcastBar { get; set; } = true;
+        public bool ShowBroadcastBar { get; set; } = false;
+        /// <summary>Bumped when a one-time settings migration has run (2 = Broadcast bar hidden by default).</summary>
+        public int SettingsVersion { get; set; } = 0;
         /// <summary>Skip the "hide this tab?" question for tabs that were never loaded (nothing to lose).</summary>
         public bool SkipCloseConfirmForUnloaded { get; set; } = false;
         /// <summary>After the visible tab opens, open the other tabs one by one in the background.</summary>

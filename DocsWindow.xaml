@@ -36,7 +36,7 @@
         <TextBlock Text="OmniAI Hub guide" FontSize="24" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,16,0,0" />
 
         <TextBlock Style="{StaticResource H}" Text="Tabs and accounts" />
-        <TextBlock Style="{StaticResource P}" Text="Each AI website lives in its own tab with its own separate login, so you can sign in to two accounts of the same AI. Add one with ＋ Add AI (or Ctrl+T). In Settings > AI Tabs &amp; Accounts you can name each account (for example Work) and add its email; choose whether tabs and lists show the name or the email." />
+        <TextBlock Style="{StaticResource P}" Text="Each AI website lives in its own tab with its own separate login, so you can sign in to two accounts of the same AI. Add one with the ＋ button next to the tabs (or Ctrl+T). When there are more tabs than fit, ‹ and › arrows appear to slide through them (the mouse wheel works too). In Settings > AI Tabs &amp; Accounts you can name each account (for example Work) and add its email; choose whether tabs and lists show the name or the email." />
         <TextBlock Style="{StaticResource P}" Text="Drag a tab to reorder it. The × on a tab (or a middle-click) only hides it; turn it back on in Settings. The coloured dot is bright when the tab is loaded and dim when it is asleep." />
 
         <TextBlock Style="{StaticResource H}" Text="Sync: pass a reply from one AI to another" />
@@ -45,6 +45,8 @@
         <TextBlock Style="{StaticResource H}" Text="Broadcast: one prompt, many AIs" />
         <TextBlock Style="{StaticResource P}" Text="In the bar at the bottom, tick the AIs you want, type your prompt and click 📡 Broadcast (or press Ctrl+Enter). Tabs that are not open yet are opened first. Hide the bar with the ▾ button or Ctrl+B to give the chat more height; bring it back with Ctrl+B or the ☰ menu. You can also turn it off in Settings > General." />
 
+        <TextBlock Style="{StaticResource H}" Text="Layout" />
+        <TextBlock Style="{StaticResource P}" Text="One top bar: ☰ menu and AI tabs on the left, Sync controls and tools on the right. The ☰ menu also holds Last Sync Log. The Broadcast bar is hidden at first - turn it on in Settings > General or press Ctrl+B. The slim bar at the bottom shows status messages and the developer credit." />
         <TextBlock Style="{StaticResource H}" Text="Fast start-up" />
         <TextBlock Style="{StaticResource P}" Text="Only the tab on screen opens at start-up, so the window is ready right away. The other tabs open one by one in the background, or immediately when you click them or Sync / Broadcast needs them. Each tab still keeps its own separate login. To save memory, untick 'Open the other AI tabs in the background' in Settings > General." />
         <TextBlock Style="{StaticResource H}" Text="⚖ Synthesize Replies" />

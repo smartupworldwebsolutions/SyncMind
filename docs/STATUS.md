@@ -1,5 +1,7 @@
 # OmniAI Hub — STATUS (updated 2026-11-24, after Stage 2)
 
+- 2026-11-24 Layout pass: ONE top bar (☰ + scrollable AI tabs with ‹ › arrows + ＋ icon on the left; Sync strip + Reload/Sleep/Split/Synthesize/Settings on the right), 💬 New chat button removed, Last Sync Log moved into ☰ menu, bottom Developer bar (status text + 'Developer: Smartupworld' link), Broadcast bar hidden by default (one-time migration SettingsVersion=2), window icon now an embedded resource (Icon="Assets/app.ico") for the taskbar; WFO0003 suppressed on purpose. MinWidth 1260. Builds 0/0; NOT seen on Windows.
+
 ## START HERE in the next chat (2026-11-24)
 Code is v1.0-complete on main (latest commit: developer name fix after 18b6af1). User wants next: (A) Microsoft Store MSIX submission, (B) a normal Windows installer .exe for direct download (separate from the Store MSIX; plan: self-contained win-x64 publish + Inno Setup installer, unsigned or signed later; installer must not write to the install folder at run time).
 Open items: user has NOT yet run commit 838e929+ (Stage 2: fast start, Synthesize) on his PC; About still shows phone/address (asked user keep/remove, no answer); privacy policy must say text sent to AI sites goes to those providers (do not claim "no data leaves the PC"); page copy for smartupworld.com/omni-ai-hub and /privacy-policy goes to Gemini with a fact sheet; Store listing also needs screenshots, short description, category, age rating, reviewer note for runFullTrust.

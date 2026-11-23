@@ -42,6 +42,7 @@ namespace OmniAIHub
                 AutoSwitchTabOnSync = current.AutoSwitchTabOnSync,
                 MaxSyncChars = current.MaxSyncChars > 0 ? current.MaxSyncChars : 14000,
                 ShowBroadcastBar = current.ShowBroadcastBar,
+                SettingsVersion = current.SettingsVersion,
                 SkipCloseConfirmForUnloaded = current.SkipCloseConfirmForUnloaded,
                 PreloadTabsInBackground = current.PreloadTabsInBackground,
                 ClosedTabIds = new List<string>(current.ClosedTabIds ?? new List<string>()),
