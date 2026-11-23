@@ -1,4 +1,4 @@
-# OmniAI Hub — STATUS (updated 2026-11-24, after Prompt 2 Stage 1)
+# OmniAI Hub — STATUS (updated 2026-11-24, after Stage 2)
 
 ## What exists
 Installed Windows desktop app (WPF, .NET 10, WebView2, ONNX). Repo: smartupworldwebsolutions/omniaihub (private, main). See BLUEPRINT.md.
@@ -13,10 +13,12 @@ Installed Windows desktop app (WPF, .NET 10, WebView2, ONNX). Repo: smartupworld
 - 2026-11-23 UI Part 1: Sync back in the top bar, slim one-row Broadcast bar (hide with ▾ / Ctrl+B / Settings), ☰ menu + icon-only ⚙, About and Documentation windows, shortcuts (Ctrl+B/T/Shift+S/1..9/Tab, also while a web page has focus). Builds 0 errors 0 warnings; not yet seen running on Windows.
 - 2026-11-23 Part 2: editable selectors per tab (+ Reset, custom reply selector really used by Sync), tab name/URL/dot colour editing, Clear session, DevTools (Settings + tab right-click menu), Export/Import JSON, Prompt Library ({{last_reply}}), Sync & Broadcast History (500, search, copy, re-send). Builds 0/0; NOT yet run on Windows.
 - 2026-11-24 Prompt 2 Stage 1: close-tab confirmation (own dark ConfirmWindow; setting to skip for never-opened tabs), Reopen Closed Tab Ctrl+Shift+T (stack of 10 in settings, ☰ + tab menu), Clear Cache keep-login (DiskCache+CacheStorage; Settings button + tab menu), prompts cached in memory (write-through), Sync wrapper dropdown (Raw/Fact-Check/Improve/Summarize + Prompt Library category "Wrapper"), per-tab zoom 80-150 and custom CSS (applied on NavigationCompleted + after Settings save), global hotkey (default Alt+Shift+Space, presets in Settings > General, RegisterHotKey), Export Chat (.md) (☰ + tab menu; only recent ~10 turns). Top bar MinWidth raised to 1180. Builds 0/0; NOT run on Windows.
-- DEFERRED to Stage 2 (riskier): staggered tab loading (2a), MutationObserver reply-ready dot (3), AI Debate / Synthesize (4).
+- 2026-11-24 Stage 1 tested on Windows by user: works (incl. Ctrl+Shift+T).
+- 2026-11-24 Stage 2: fast start (only visible tab loads; others preload one by one 600 ms apart, setting PreloadTabsInBackground; on-demand load on click/Sync/Broadcast; shared load task per tab fixes "loaded but page not ready" race), Sync "All" now includes not-yet-opened tabs, ⚖ Synthesize Replies (top bar + ☰; pick 2+ sources + Judge, editable instruction, one user-triggered send, logged as History mode Synthesize, History filter added). MinWidth 1220. Builds 0/0; NOT run on Windows yet.
+- Dropped from v1.0 (Store-safety / fragility): multi-round AI Debate automation, MutationObserver reply-ready dot.
 
 ## Next (in order)
-0. User: git pull, dotnet run, look at the new UI; report anything ugly/broken (screenshot). Then Phase B (manager upgrade: custom selectors, per-tab clear session/devtools, JSON export/import; bug audit) and Phase C (prompt library, history, shortcuts) after the Store release.
+0. User: git pull, dotnet run; test start-up speed, two accounts of the same AI still separate, ⚖ Synthesize. Then MSIX packaging (steps below).
 1. On the PC: git pull, `dotnet run`, quick click-test (tabs, Sync, Settings > About).
 2. Publish pages on smartupworld.com: /omni-ai-hub and /omni-ai-hub/privacy-policy (not created yet).
 3. Reserve app name in Partner Center; copy Identity Name, Publisher, PublisherDisplayName.

@@ -1,0 +1,42 @@
+<Window x:Class="OmniAIHub.SynthesizeWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Synthesize Replies" Width="620" Height="600" MinWidth="520" MinHeight="480"
+        WindowStartupLocation="CenterOwner" Background="#0F1117" Foreground="#FFFFFF">
+  <Grid Margin="20">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <TextBlock Grid.Row="0" Text="⚖  Synthesize the best answer" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,6" />
+    <TextBlock Grid.Row="1" Foreground="#9CA3AF" TextWrapping="Wrap" Margin="0,0,0,12"
+               Text="Ask the same question in two or more AIs first. Then tick the AIs whose latest reply should be compared, pick a Judge AI, and press Synthesize Now. Nothing is sent until you press it." />
+    <Border Grid.Row="2" Background="#161925" BorderBrush="#262B3D" BorderThickness="1" CornerRadius="6" Padding="10">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="Compare the latest reply from" Foreground="#A5B4FC" FontSize="12" Margin="0,0,0,6" />
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel x:Name="SourcePanel" />
+        </ScrollViewer>
+      </DockPanel>
+    </Border>
+    <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,12,0,0">
+      <TextBlock Text="Judge AI (receives the comparison)" Foreground="#A5B4FC" VerticalAlignment="Center" Margin="0,0,10,0" />
+      <ComboBox x:Name="JudgeCombo" AutomationProperties.Name="Judge AI" Width="230" />
+    </StackPanel>
+    <TextBlock Grid.Row="4" Text="Instruction (you can edit it)" Foreground="#A5B4FC" FontSize="12" Margin="0,12,0,3" />
+    <TextBox x:Name="InstructionBox" Grid.Row="5" AutomationProperties.Name="Instruction" Background="#161925" Foreground="#FFFFFF" CaretBrush="#A5B4FC" BorderBrush="#2E3448" Padding="8,6" Height="60" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" />
+    <DockPanel Grid.Row="6" Margin="0,14,0,0">
+      <CheckBox x:Name="AutoSendBox" Content="Send automatically (untick to only paste it)" Foreground="#E5E7EB" VerticalAlignment="Center" IsChecked="True" />
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <TextBlock x:Name="InfoText" Foreground="#FCA5A5" VerticalAlignment="Center" Margin="0,0,10,0" />
+        <Button Content="Cancel" Style="{StaticResource DarkBtn}" Padding="16,6" Margin="0,0,8,0" IsCancel="True" />
+        <Button Content="⚖ Synthesize Now" Style="{StaticResource AccentBtn}" Padding="16,6" IsDefault="True" Click="Go_Click" />
+      </StackPanel>
+    </DockPanel>
+  </Grid>
+</Window>

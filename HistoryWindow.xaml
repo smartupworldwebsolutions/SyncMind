@@ -19,6 +19,7 @@
         <ComboBoxItem Content="Everything" Tag="" />
         <ComboBoxItem Content="Sync only" Tag="Sync" />
         <ComboBoxItem Content="Broadcast only" Tag="Broadcast" />
+        <ComboBoxItem Content="Synthesize only" Tag="Synthesize" />
       </ComboBox>
       <Grid>
         <TextBox x:Name="SearchBox" AutomationProperties.Name="Search history" Background="#161925" Foreground="#FFFFFF" CaretBrush="#A5B4FC" BorderBrush="#2E3448" Padding="8,6" TextChanged="Filter_Changed" />

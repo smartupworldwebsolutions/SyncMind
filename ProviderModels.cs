@@ -57,6 +57,8 @@ namespace OmniAIHub
         public bool ShowBroadcastBar { get; set; } = true;
         /// <summary>Skip the "hide this tab?" question for tabs that were never loaded (nothing to lose).</summary>
         public bool SkipCloseConfirmForUnloaded { get; set; } = false;
+        /// <summary>After the visible tab opens, open the other tabs one by one in the background.</summary>
+        public bool PreloadTabsInBackground { get; set; } = true;
         /// <summary>Recently hidden tab ids, newest last (max 10). Ctrl+Shift+T brings the newest back.</summary>
         public List<string> ClosedTabIds { get; set; } = new();
         /// <summary>Sync wrapper: "raw", "factcheck", "improve", "summarize" or "lib:&lt;prompt id&gt;".</summary>

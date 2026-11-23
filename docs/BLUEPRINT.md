@@ -69,4 +69,12 @@ AppxManifest.xml template ({{IDENTITY_NAME}}, {{PUBLISHER}}, {{VERSION}}, {{PUBL
 - **Global hotkey**: `ApplyGlobalHotkey()` (user32 RegisterHotKey, HwndSource hook in `OnSourceInitialized`), settings `GlobalHotkeyEnabled`/`GlobalHotkey`; `RestoreAndFocusPrompt()` restores from tray and focuses `PromptBox`. Failure shows message in StatusText.
 - **Export chat**: `ExportChatAsync(id)` uses `ExtractTranscriptAsync(lastReplyOnly=false, 200000)`; extractor sees only ~10 recent turns.
 - **Trap**: every new setting must be copied in the `SettingsWindow` constructor and set in `Save_Click` (done for all new ones).
-- Not yet done (Stage 2): staggered load, reply-ready MutationObserver, AI Debate.
+- Stage 2 done 2026-11-24, see section 13.
+
+
+## 13 Stage 2 (2026-11-24; checked against code at commit time)
+- **Tab loading**: `EnsureTabLoadedAsync(profile)` is now a thin wrapper that returns ONE shared Task per tab from `_loadTasks`; the real work is `LoadTabCoreAsync` (own `CoreWebView2Environment` with userDataFolder `AppDataDir\Profiles\<id>` = account isolation, unchanged). `_initializedIds` = "load started"; await the task to know it finished. Sleep tab and load failure remove the id from BOTH `_initializedIds` and `_loadTasks`.
+- **Start-up**: `MainWindow_Loaded` awaits only the active tab, then `PreloadRemainingTabsAsync()` (600 ms between tabs, sequential, stops on exit) when `AppUserSettings.PreloadTabsInBackground` (Settings > General `PreloadBox`).
+- **Sync "All"**: targets every enabled tab (each loaded on demand), not only open ones.
+- **Synthesize**: `SynthesizeWindow.xaml/.cs` only collects choices (SourceIds, JudgeId, Instruction, AutoSend; needs 2+ sources not the Judge). `MainWindow.SynthesizeAsync()` loads each source, `ExtractTranscriptAsync(lastReplyOnly: true, MaxSyncChars, custom selector)`, builds "=== Response n: Name ===" blocks, sends ONE message to the Judge via `InjectAndSendAsync`, logs History Mode "Synthesize". Buttons: top bar `SynthesizeButton`, ☰ `MenuSynthesize_Click`.
+- **Store safety**: every automated send is started by a user click; no loops between AIs.

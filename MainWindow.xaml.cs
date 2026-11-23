@@ -130,10 +130,24 @@ namespace OmniAIHub
             UpdateHints();
             string? hotkeyError = ApplyGlobalHotkey();
 
-            var enabled = _settings.Tabs.Where(t => t.Enabled).Take(3).ToList();
-            StatusText.Text = $"{_brain.StatusSummary} | Loading primary AI tabs...";
-            await Task.WhenAll(enabled.Select(t => EnsureTabLoadedAsync(t)));
+            // Fast start: only the tab on screen loads now. The others open one by one in the background
+            // (or at once when you click them, or Sync / Broadcast needs them).
+            var active = _settings.Tabs.FirstOrDefault(t => t.Id == ActiveTabId) ?? _settings.Tabs.FirstOrDefault(t => t.Enabled);
+            StatusText.Text = $"{_brain.StatusSummary} | Opening {active?.Name ?? "AI"}...";
+            if (active != null) await EnsureTabLoadedAsync(active);
             StatusText.Text = hotkeyError ?? $"{_brain.StatusSummary} | Ready ({_settings.Tabs.Count(t => t.Enabled)} AIs configured)";
+            if (_settings.PreloadTabsInBackground) await PreloadRemainingTabsAsync();
+        }
+
+        private async Task PreloadRemainingTabsAsync()
+        {
+            foreach (var t in _settings.Tabs.Where(x => x.Enabled).ToList())
+            {
+                await Task.Delay(600);
+                if (_isExiting || !IsLoaded) return;
+                if (!t.Enabled || _initializedIds.Contains(t.Id)) continue;
+                try { await EnsureTabLoadedAsync(t); } catch { }
+            }
         }
 
         private string? ActiveTabId => (ProviderTabs.SelectedItem as TabItem)?.Tag?.ToString();
@@ -490,6 +504,8 @@ namespace OmniAIHub
 
         private void MenuNewTab_Click(object sender, RoutedEventArgs e) => OpenSettings(true);
         private void MenuReopen_Click(object sender, RoutedEventArgs e) => ReopenClosedTab();
+        private void MenuSynthesize_Click(object sender, RoutedEventArgs e) => _ = SynthesizeAsync();
+        private void SynthesizeButton_Click(object sender, RoutedEventArgs e) => _ = SynthesizeAsync();
         private void MenuExport_Click(object sender, RoutedEventArgs e)
         {
             if (ActiveTabId is string id) _ = ExportChatAsync(id);
@@ -672,11 +688,24 @@ namespace OmniAIHub
             }
         }
 
-        private async Task EnsureTabLoadedAsync(AiTabProfile profile)
+        // One shared load task per tab: a second caller (Sync, Broadcast, a click) waits for the same load
+        // instead of seeing the tab as "loaded" while its page is still opening.
+        private readonly Dictionary<string, Task> _loadTasks = new(StringComparer.OrdinalIgnoreCase);
+
+        private Task EnsureTabLoadedAsync(AiTabProfile profile)
+        {
+            if (!_webViews.ContainsKey(profile.Id)) return Task.CompletedTask;
+            if (_initializedIds.Contains(profile.Id))
+                return _loadTasks.TryGetValue(profile.Id, out var running) ? running : Task.CompletedTask;
+            var task = LoadTabCoreAsync(profile);
+            _loadTasks[profile.Id] = task;
+            return task;
+        }
+
+        /// <summary>Opens one tab in its own WebView2 profile folder (Profiles\&lt;id&gt;), so every account stays separate.</summary>
+        private async Task LoadTabCoreAsync(AiTabProfile profile)
         {
             if (!_webViews.TryGetValue(profile.Id, out var view))
-                return;
-            if (_initializedIds.Contains(profile.Id))
                 return;
 
             _initializedIds.Add(profile.Id);
@@ -719,6 +748,7 @@ namespace OmniAIHub
             catch (Exception ex)
             {
                 _initializedIds.Remove(profile.Id);
+                _loadTasks.Remove(profile.Id);
                 StatusText.Text = $"Failed loading {profile.Name}: {ex.Message}";
             }
             UpdateTabIndicators();
@@ -796,6 +826,7 @@ namespace OmniAIHub
                 if (SplitRightHostGrid.Children.Contains(view)) SplitRightHostGrid.Children.Remove(view);
                 view.Dispose();
                 _initializedIds.Remove(id);
+                _loadTasks.Remove(id);
 
                 var fresh = new WebView2 { Visibility = Visibility.Visible };
                 _webViews[id] = fresh;
@@ -953,7 +984,7 @@ namespace OmniAIHub
             await EnsureTabLoadedAsync(srcProfile);
 
             var targets = dstChoice == "all"
-                ? _settings.Tabs.Where(t => t.Enabled && t.Id != srcProfile.Id && _initializedIds.Contains(t.Id)).ToList()
+                ? _settings.Tabs.Where(t => t.Enabled && t.Id != srcProfile.Id).ToList()
                 : _settings.Tabs.Where(t => t.Id == dstChoice && t.Id != srcProfile.Id).ToList();
 
             if (targets.Count == 0)
@@ -1324,6 +1355,63 @@ namespace OmniAIHub
             Activate();
             PromptBox.Focus();
             Keyboard.Focus(PromptBox);
+        }
+
+
+        // ---------- Synthesize best answer (user presses one button; one message goes to one Judge tab) ----------
+        private async Task SynthesizeAsync()
+        {
+            if (_settings.Tabs.Count(t => t.Enabled) < 3)
+            {
+                StatusText.Text = "Synthesize needs at least three open AI tabs: two to compare and one Judge.";
+                return;
+            }
+            var dlg = new SynthesizeWindow(_settings, ActiveTabId, _settings.AutoSendOnSync) { Owner = this };
+            if (dlg.ShowDialog() != true || dlg.JudgeId == null) return;
+            var judge = _settings.Tabs.FirstOrDefault(t => t.Id == dlg.JudgeId);
+            if (judge == null) return;
+
+            var sb = new StringBuilder();
+            sb.AppendLine(dlg.Instruction);
+            var used = new List<string>();
+            var missing = new List<string>();
+            foreach (var id in dlg.SourceIds)
+            {
+                var p = _settings.Tabs.FirstOrDefault(t => t.Id == id);
+                if (p == null || !_webViews.TryGetValue(id, out _)) continue;
+                string name = _settings.DisplayName(p);
+                StatusText.Text = $"Reading {name}...";
+                await EnsureTabLoadedAsync(p);
+                string reply = await WebViewBridge.ExtractTranscriptAsync(_webViews[id], p.ProviderType, p.Name, true, _settings.MaxSyncChars,
+                    DefaultProviders.ReplySelectorIsCustom(p) ? p.LastMessageSelector : null);
+                if (string.IsNullOrWhiteSpace(reply)) { missing.Add(name); continue; }
+                used.Add(name);
+                sb.AppendLine();
+                sb.AppendLine($"=== Response {used.Count}: {name} ===");
+                sb.AppendLine(reply.Trim());
+            }
+
+            if (used.Count < 2)
+            {
+                StatusText.Text = missing.Count > 0
+                    ? $"Need replies from at least two AIs. No reply found in: {string.Join(", ", missing)}."
+                    : "Need replies from at least two AIs.";
+                return;
+            }
+
+            string packet = sb.ToString().Trim();
+            _lastSyncLog = packet;
+            SelectTabById(judge.Id);
+            await EnsureTabLoadedAsync(judge);
+            string judgeName = _settings.DisplayName(judge);
+            StatusText.Text = $"Sending {used.Count} replies to {judgeName}...";
+            string res = await WebViewBridge.InjectAndSendAsync(_webViews[judge.Id], judge.Name, packet, judge.InputSelector, judge.SendButtonSelector, dlg.AutoSend);
+            Stores.AddHistory(new HistoryEntry
+            {
+                Mode = "Synthesize", From = string.Join(" + ", used), Text = packet,
+                ToIds = new List<string> { judge.Id }, ToNames = new List<string> { judgeName }
+            });
+            StatusText.Text = $"Synthesize: {string.Join(" + ", used)} -> {res}" + (missing.Count > 0 ? $" (skipped, no reply: {string.Join(", ", missing)})" : "");
         }
 
         // ---------- Prompt Library ----------

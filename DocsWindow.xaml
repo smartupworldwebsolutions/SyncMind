@@ -45,6 +45,10 @@
         <TextBlock Style="{StaticResource H}" Text="Broadcast: one prompt, many AIs" />
         <TextBlock Style="{StaticResource P}" Text="In the bar at the bottom, tick the AIs you want, type your prompt and click 📡 Broadcast (or press Ctrl+Enter). Tabs that are not open yet are opened first. Hide the bar with the ▾ button or Ctrl+B to give the chat more height; bring it back with Ctrl+B or the ☰ menu. You can also turn it off in Settings > General." />
 
+        <TextBlock Style="{StaticResource H}" Text="Fast start-up" />
+        <TextBlock Style="{StaticResource P}" Text="Only the tab on screen opens at start-up, so the window is ready right away. The other tabs open one by one in the background, or immediately when you click them or Sync / Broadcast needs them. Each tab still keeps its own separate login. To save memory, untick 'Open the other AI tabs in the background' in Settings > General." />
+        <TextBlock Style="{StaticResource H}" Text="⚖ Synthesize Replies" />
+        <TextBlock Style="{StaticResource P}" Text="Ask the same question in two or more AIs. Then press ⚖ (top bar or ☰ menu), tick the AIs whose latest reply you want compared, choose a Judge AI and press Synthesize Now. The Judge gets one message with all the replies and is asked to point out contradictions and gaps and write the single best answer. You can edit the instruction first. Every run is saved in History." />
         <TextBlock Style="{StaticResource H}" Text="Closing, reopening and exporting tabs" />
         <TextBlock Style="{StaticResource P}" Text="Hiding a tab (x or middle-click) asks first, so a chat is never lost by accident. Open tabs always ask; in Settings you can skip the question for tabs that were never opened. Press Ctrl+Shift+T (or ☰ / tab right-click &gt; Reopen Closed Tab) to bring back the last hidden tab. Right-click a tab for Clear cache (keeps you logged in) and Export chat (.md), which saves the recent messages the page shows." />
         <TextBlock Style="{StaticResource H}" Text="Sync wrappers, zoom and global shortcut" />

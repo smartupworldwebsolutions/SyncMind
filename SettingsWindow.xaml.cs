@@ -43,6 +43,7 @@ namespace OmniAIHub
                 MaxSyncChars = current.MaxSyncChars > 0 ? current.MaxSyncChars : 14000,
                 ShowBroadcastBar = current.ShowBroadcastBar,
                 SkipCloseConfirmForUnloaded = current.SkipCloseConfirmForUnloaded,
+                PreloadTabsInBackground = current.PreloadTabsInBackground,
                 ClosedTabIds = new List<string>(current.ClosedTabIds ?? new List<string>()),
                 SyncWrapper = current.SyncWrapper,
                 GlobalHotkeyEnabled = current.GlobalHotkeyEnabled,
@@ -57,6 +58,7 @@ namespace OmniAIHub
             HideOnCloseBox.IsChecked = ResultSettings.HideOnClose;
             ShowBroadcastBarBox.IsChecked = ResultSettings.ShowBroadcastBar;
             SkipConfirmBox.IsChecked = ResultSettings.SkipCloseConfirmForUnloaded;
+            PreloadBox.IsChecked = ResultSettings.PreloadTabsInBackground;
             HotkeyEnabledBox.IsChecked = ResultSettings.GlobalHotkeyEnabled;
             HotkeyCombo.SelectedIndex = 0;
             for (int i = 0; i < HotkeyCombo.Items.Count; i++)
@@ -308,6 +310,7 @@ namespace OmniAIHub
             ResultSettings.HideOnClose = HideOnCloseBox.IsChecked == true;
             ResultSettings.ShowBroadcastBar = ShowBroadcastBarBox.IsChecked == true;
             ResultSettings.SkipCloseConfirmForUnloaded = SkipConfirmBox.IsChecked == true;
+            ResultSettings.PreloadTabsInBackground = PreloadBox.IsChecked == true;
             ResultSettings.GlobalHotkeyEnabled = HotkeyEnabledBox.IsChecked == true;
             ResultSettings.GlobalHotkey = (HotkeyCombo.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Alt+Shift+Space";
             ResultSettings.AutoSendOnSync = AutoSendSyncBox.IsChecked == true;
