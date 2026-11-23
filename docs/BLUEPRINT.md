@@ -31,6 +31,8 @@ NotifyIcon from Assets\StoreLogo.png. Minimize behaviour is handled in MainWindo
 ## 8 Packaging (Packaging/)
 AppxManifest.xml template ({{IDENTITY_NAME}}, {{PUBLISHER}}, {{VERSION}}, {{PUBLISHER_DISPLAY_NAME}}); capabilities: internetClient + runFullTrust only; MinVersion 10.0.17763.0; x64. build-msix.ps1: publish self-contained win-x64 -> fill manifest -> makeappx -> (test mode) self-signed cert + install; -Store gives unsigned .msix for Partner Center. Version in csproj (Version/AssemblyVersion) and the script's -Version must match 4-part, last part 0.
 
+Installer (2026-11-24, checked against files, not yet run): Packaging/installer.iss (Inno Setup 6; AppId fixed GUID, never change it; per-user default, installs {autopf}\OmniAI Hub; params AppVersion/SourceDir/OutDir) + build-installer.ps1 (publish to dist\installer-publish, run ISCC). CI: .github/workflows/build-windows.yml on windows-latest. build-msix.ps1 deletes dist\ at start, so run installer and MSIX in separate steps and upload each before the next. Version must be bumped in csproj, build-msix.ps1 -Version, and build-installer.ps1 -Version.
+
 ## 9 Traps & past mistakes
 - Building on Linux needs `-p:EnableWindowsTargeting=true`; the exe still only runs on Windows.
 - In App.xaml.cs, `MainWindow` means Application.MainWindow; use OmniAIHub.MainWindow for the class.

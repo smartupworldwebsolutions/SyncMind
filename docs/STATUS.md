@@ -4,6 +4,11 @@
 Code is v1.0-complete on main (latest commit: developer name fix after 18b6af1). User wants next: (A) Microsoft Store MSIX submission, (B) a normal Windows installer .exe for direct download (separate from the Store MSIX; plan: self-contained win-x64 publish + Inno Setup installer, unsigned or signed later; installer must not write to the install folder at run time).
 Open items: user has NOT yet run commit 838e929+ (Stage 2: fast start, Synthesize) on his PC; About still shows phone/address (asked user keep/remove, no answer); privacy policy must say text sent to AI sites goes to those providers (do not claim "no data leaves the PC"); page copy for smartupworld.com/omni-ai-hub and /privacy-policy goes to Gemini with a fact sheet; Store listing also needs screenshots, short description, category, age rating, reviewer note for runFullTrust.
 
+## 2026-11-24 (late) Packaging automation added — NOT yet run
+- Added Packaging/installer.iss + build-installer.ps1 (Inno Setup, per-user by default, output dist/installer/OmniAIHub-Setup-1.0.0.exe), `-NoInstall` switch in build-msix.ps1, and .github/workflows/build-windows.yml (manual "Run workflow": build check, installer .exe, signed test MSIX, WACK via appcert.exe, unsigned Store MSIX; all uploaded as artifacts).
+- Claude cannot run Windows tools; the GitHub Windows runner does it. NEXT: run the workflow, download artifacts, read wack-report.xml, fix failures. appcert on a hosted runner may not work headless; if it fails, run WACK on the PC (step 4 below). Installer/MSIX never test-installed on real Windows yet.
+- Installer is unsigned: Windows SmartScreen will warn on direct download until a code-signing certificate is bought.
+
 ## What exists
 Installed Windows desktop app (WPF, .NET 10, WebView2, ONNX). Repo: smartupworldwebsolutions/omniaihub (private, main). See BLUEPRINT.md.
 

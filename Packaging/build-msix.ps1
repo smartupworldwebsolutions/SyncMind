@@ -11,7 +11,8 @@ param(
   [string]$Publisher = "CN=Smartupworld",
   [string]$PublisherDisplayName = "Smartupworld",
   [string]$Version = "1.0.0.0",
-  [switch]$Store
+  [switch]$Store,
+  [switch]$NoInstall   # sign the test package but do not install it (used by the GitHub build)
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
@@ -59,6 +60,7 @@ Export-Certificate -Cert $cert -FilePath $cer | Out-Null
 Import-Certificate -FilePath $cer -CertStoreLocation "Cert:\LocalMachine\TrustedPeople" | Out-Null
 & $signtool sign /fd SHA256 /sha1 $cert.Thumbprint $msix
 if ($LASTEXITCODE -ne 0) { throw "signtool failed" }
+if ($NoInstall) { Write-Host "`nDONE (signed test package, not installed): $msix"; return }
 Add-AppxPackage -Path $msix
 Write-Host "`nINSTALLED. Start 'OmniAI Hub' from the Start menu and check it runs."
 Write-Host "Then run WACK:  & `"${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit\appcert.exe`"  (choose 'Validate Microsoft Store App', pick OmniAI Hub)"

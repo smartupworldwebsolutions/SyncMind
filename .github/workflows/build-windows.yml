@@ -1,0 +1,70 @@
+name: Build Windows packages
+
+# Run by hand: GitHub > Actions > "Build Windows packages" > Run workflow.
+# Produces: installer .exe (direct download), unsigned Store .msix, and the WACK report.
+on:
+  workflow_dispatch:
+    inputs:
+      identity_name:
+        description: "Store Identity Name from Partner Center (leave default for a test build)"
+        default: "Smartupworld.OmniAIHub"
+      publisher:
+        description: "Store Publisher (CN=...) from Partner Center"
+        default: "CN=Smartupworld"
+      publisher_display_name:
+        description: "Store PublisherDisplayName"
+        default: "Smartupworld"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build check
+        run: dotnet build OmniAIHub.csproj -c Release
+
+      # ---- Direct-download installer ----
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+      - name: Build installer .exe
+        run: ./Packaging/build-installer.ps1
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OmniAIHub-installer
+          path: dist/installer/*.exe
+
+      # ---- Test MSIX (signed with a throw-away certificate) + WACK ----
+      - name: Build signed test MSIX
+        run: ./Packaging/build-msix.ps1 -NoInstall
+        shell: pwsh
+      - name: Run Windows App Certification Kit
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $appcert = "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit\appcert.exe"
+          if (-not (Test-Path $appcert)) { throw "appcert.exe not found on this runner" }
+          $msix = (Get-ChildItem dist\*.msix | Select-Object -First 1).FullName
+          & $appcert reset
+          & $appcert test -appxpackagepath $msix -reportoutputpath "$PWD\wack-report.xml"
+          Write-Host "appcert exit code: $LASTEXITCODE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: WACK-report
+          path: wack-report.xml
+          if-no-files-found: warn
+
+      # ---- Unsigned MSIX for Partner Center (Store signs it) ----
+      - name: Build Store MSIX
+        run: ./Packaging/build-msix.ps1 -Store -IdentityName "${{ inputs.identity_name }}" -Publisher "${{ inputs.publisher }}" -PublisherDisplayName "${{ inputs.publisher_display_name }}"
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OmniAIHub-store-msix
+          path: dist/*.msix
