@@ -15,6 +15,8 @@ Open items: user has NOT yet run commit 838e929+ (Stage 2: fast start, Synthesiz
 
 - RESULT of run 45241479615 (all green): installer 72 MB + Store MSIX 94 MB built. WACK (Server 2025, appcert 10.0.26100): no required failures. Only issues: DPIAwareness WARNING (fixed by app.manifest PerMonitorV2; re-run 45242853683 = WACK OVERALL PASS, only the optional Blocked-executables item remains) and OPTIONAL "Blocked executables" FAIL (only Process.Start/ShellExecute references in .NET DLLs + our link opening; optional, ignore). Still to do: user test-install of installer on his PC; Partner Center identity values then re-run workflow with them.
 
+- 2026-11-24 Store/website/privacy copy saved in docs/STORE_LISTING.md (Gemini draft, Claude-checked and fixed). v1.1 idea (from Gemini): Sync mode "Last code block / artifact" so Markdown/code syncs without chat chrome ("Export", "Gemini said"). Still open: About phone/address keep-or-remove; pages not yet published on smartupworld.com.
+
 ## What exists
 Installed Windows desktop app (WPF, .NET 10, WebView2, ONNX). Repo: smartupworldwebsolutions/omniaihub (private, main). See BLUEPRINT.md.
 
