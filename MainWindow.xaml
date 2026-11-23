@@ -42,8 +42,8 @@
           <Button x:Name="SettingsButton" AutomationProperties.Name="Settings" Content="⚙" FontSize="15" ToolTip="Settings" Style="{StaticResource DarkButton}" Padding="10,3" Click="SettingsButton_Click" />
         </StackPanel>
 
-        <!-- Sync strip: copy a reply from one AI into another -->
-        <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+        <!-- Sync strip (right side, next to the icons): copy a reply from one AI into another -->
+        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0">
           <TextBlock Text="Sync from" Foreground="#9CA3AF" VerticalAlignment="Center" Margin="0,0,6,0" ToolTip="Take an AI's reply and paste it into another AI" />
           <ComboBox x:Name="SourceProviderCombo" AutomationProperties.Name="Sync from AI" Width="165" ToolTip="The AI whose reply will be copied" SelectionChanged="SyncSelection_Changed" />
           <Button x:Name="SwapButton" AutomationProperties.Name="Swap From and To" Content="⇄" ToolTip="Swap the two AIs" Style="{StaticResource DarkButton}" Height="30" Padding="9,0" Margin="5,0,5,0" Click="SwapButton_Click" />
