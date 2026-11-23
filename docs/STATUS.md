@@ -17,6 +17,8 @@ Open items: user has NOT yet run commit 838e929+ (Stage 2: fast start, Synthesiz
 
 - 2026-11-24 Store/website/privacy copy saved in docs/STORE_LISTING.md (Gemini draft, Claude-checked and fixed). v1.1 idea (from Gemini): Sync mode "Last code block / artifact" so Markdown/code syncs without chat chrome ("Export", "Gemini said"). Still open: About phone/address keep-or-remove; pages not yet published on smartupworld.com.
 
+- 2026-11-24 Sync Claude->Gemini fix (WebViewBridge.cs): cause = Gemini's Quill editor ignored DOM-replace injection so Send stayed disabled and the Enter fallback is ignored by Gemini. Now: Gemini-only injection via execCommand('insertText') then synthetic paste fallback (status INJECT_EMPTY_... if it still fails); send waits up to ~3 s for an enabled Send button before Enter fallback; reply extraction for Gemini/Claude strips buttons/icons/hidden labels ('Gemini said', Export, Copy) and has a Claude fallback. Claude/ChatGPT injection unchanged. NOT tested on Windows yet. Gemini 'file card' content is only what is in the DOM text (v1.1 idea: code-block/artifact sync mode).
+
 ## What exists
 Installed Windows desktop app (WPF, .NET 10, WebView2, ONNX). Repo: smartupworldwebsolutions/omniaihub (private, main). See BLUEPRINT.md.
 

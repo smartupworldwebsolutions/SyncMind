@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.Web.WebView2.Wpf;
@@ -33,8 +33,16 @@ namespace OmniAIHub
       .replace(/ChatGPT can make mistakes[\s\S]*$/gi, '')
       .replace(/Gemini is AI and can make mistakes[\s\S]*$/gi, '')
       .replace(/\r/g, '')
+      .replace(/^\s*(Gemini said|Claude responded:?|ChatGPT said:?)\s*/i, '')
       .replace(/\n{3,}/g, '\n\n')
       .trim();
+
+    // Text of a reply without buttons/icons/hidden labels (Copy, Export, Edit..., 'Gemini said').
+    const plainText = (el) => {
+      const c = el.cloneNode(true);
+      c.querySelectorAll('button, [role="button"], svg, mat-icon, .cdk-visually-hidden, .sr-only, textarea, input').forEach(n => n.remove());
+      return clean(c.innerText || c.textContent);
+    };
 
     const isMeaningful = (txt) => txt && txt.length >= 2 && !/^\[Synced( Chat)? from [^\]]+\]$/i.test(txt);
     const turns = [];
@@ -78,7 +86,7 @@ namespace OmniAIHub
         const tag = el.tagName.toLowerCase();
         const cls = (el.className || '').toString().toLowerCase();
         const isUser = tag.includes('user') || cls.includes('user');
-        const txt = clean(el.innerText);
+        const txt = plainText(el);
         if (isMeaningful(txt)) turns.push({ role: isUser ? 'User (Me)' : aiName, txt, isAi: !isUser });
       }
     } else if (provider === 'claude') {
@@ -86,8 +94,17 @@ namespace OmniAIHub
       for (const el of Array.from(nodes).slice(-10)) {
         const tid = (el.getAttribute('data-testid') || '').toLowerCase();
         const isUser = tid.includes('user');
-        const txt = clean(el.innerText);
+        const txt = plainText(el);
         if (isMeaningful(txt)) turns.push({ role: isUser ? 'User (Me)' : aiName, txt, isAi: !isUser });
+      }
+      if (turns.length === 0) {
+        // Fallback when Claude renames its classes: last non-user message blocks in the main thread.
+        const blocks = Array.from(document.querySelectorAll('[data-is-streaming], [data-testid*="message"]'))
+          .filter(el => !(el.getAttribute('data-testid') || '').toLowerCase().includes('user') && !el.closest('[data-testid*="user"]'));
+        for (const el of blocks.slice(-4)) {
+          const txt = plainText(el);
+          if (isMeaningful(txt)) turns.push({ role: aiName, txt, isAi: true });
+        }
       }
     }
 
@@ -152,7 +169,8 @@ namespace OmniAIHub
     const text = {{promptJson}};
     const inputSel = {{inputSelJson}};
     const allInputs = Array.from(document.querySelectorAll(inputSel));
-    const input = allInputs.find(el => el.getAttribute('contenteditable') === 'true' && el.offsetParent !== null)
+    const input = allInputs.find(el => el.getAttribute('contenteditable') === 'true' && el.offsetParent !== null && el.closest('rich-textarea, .ql-container'))
+               || allInputs.find(el => el.getAttribute('contenteditable') === 'true' && el.offsetParent !== null)
                || allInputs.find(el => el.offsetParent !== null)
                || allInputs[0];
     if (!input) return 'INPUT_NOT_FOUND';
@@ -167,6 +185,24 @@ namespace OmniAIHub
       else input.value = text;
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.dispatchEvent(new Event('change', { bubbles: true }));
+    } else if (location.hostname.includes('gemini.google.com') || input.closest('rich-textarea, .ql-container')) {
+      // Gemini (Angular + Quill) ignores direct DOM edits: use real editing commands, then a paste event.
+      const readLen = () => (input.innerText || '').replace(/[\u200b\s]/g, '').length;
+      const selectAll = () => {
+        const sel = window.getSelection(); const range = document.createRange();
+        range.selectNodeContents(input); sel.removeAllRanges(); sel.addRange(range);
+      };
+      selectAll();
+      let ok = false;
+      try { ok = document.execCommand('insertText', false, text); } catch (e) { ok = false; }
+      if (!ok || readLen() === 0) {
+        selectAll();
+        const dt = new DataTransfer();
+        dt.setData('text/plain', text);
+        input.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+        input.dispatchEvent(new InputEvent('input', { bubbles: true, cancelable: true, inputType: 'insertFromPaste', data: text }));
+      }
+      if (readLen() === 0) return 'INJECT_EMPTY_Gemini_editor_did_not_accept_text';
     } else {
       const lines = text.split(/\r?\n/);
       input.replaceChildren();
@@ -210,17 +246,19 @@ namespace OmniAIHub
 
             await Task.Delay(450);
 
-            string sendScript = $$"""
+            string sendTemplate = $$"""
 (() => {
   try {
     const inputSel = {{inputSelJson}};
     const sendSel = {{sendSelJson}};
+    const allowEnter = __ALLOW_ENTER__;
     const btns = Array.from(document.querySelectorAll(sendSel))
       .filter(b => b.offsetParent !== null && !b.disabled && b.getAttribute('aria-disabled') !== 'true');
     if (btns[0]) {
       btns[0].click();
       return 'SENT_CLICK';
     }
+    if (!allowEnter) return 'SEND_BTN_NOT_READY';
     const input = document.querySelector(inputSel);
     if (input) {
       input.focus();
@@ -235,8 +273,16 @@ namespace OmniAIHub
 })();
 """;
 
-            string sendRaw = await view.CoreWebView2.ExecuteScriptAsync(sendScript);
-            string sendRes = DecodeResult(sendRaw);
+            string sendRes = "SEND_BTN_NOT_READY";
+            for (int attempt = 0; attempt < 8; attempt++)
+            {
+                bool last = attempt == 7;
+                string sendScript = sendTemplate.Replace("__ALLOW_ENTER__", last ? "true" : "false");
+                string sendRaw = await view.CoreWebView2.ExecuteScriptAsync(sendScript);
+                sendRes = DecodeResult(sendRaw);
+                if (sendRes.StartsWith("SENT_", StringComparison.OrdinalIgnoreCase)) break;
+                await Task.Delay(400);
+            }
             return $"{displayName}: {sendRes} ({injectRes.Replace("INJECTED_", "")} chars)";
         }
 
