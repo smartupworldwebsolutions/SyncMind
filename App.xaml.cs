@@ -13,6 +13,7 @@ namespace OmniAIHub
             DispatcherUnhandledException += OnUiException;
             AppDomain.CurrentDomain.UnhandledException += (_, a) => LogCrash(a.ExceptionObject as Exception);
             base.OnStartup(e);
+            WindowTheme.Register();
             CheckWebView2Runtime();
         }
 

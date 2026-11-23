@@ -134,6 +134,7 @@ namespace OmniAIHub
             RebuildTabsAndDropdowns();
             _uiReady = true;
             FillWrapperCombo();
+            ApplyLayoutMetrics();
             ApplyBroadcastBar();
             UpdateHints();
             string? hotkeyError = ApplyGlobalHotkey();
@@ -171,6 +172,7 @@ namespace OmniAIHub
             _updatingCombos = true;
             ProviderTabs.Items.Clear();
             _tabDots.Clear();
+            _tabIconImages.Clear();
 
             var enabledTabs = _settings.Tabs.Where(t => t.Enabled).ToList();
             if (enabledTabs.Count == 0 && _settings.Tabs.Count > 0)
@@ -186,8 +188,10 @@ namespace OmniAIHub
                     Header = BuildTabHeader(tab),
                     Tag = tab.Id,
                     AllowDrop = true,
+                    Height = IsCompact ? 24 : 28,
                     ToolTip = $"{_settings.DisplayName(tab)} - drag to reorder, middle-click to hide"
                 };
+                if (IsCompact) ti.Padding = new Thickness(8, 0, 8, 0);
                 System.Windows.Automation.AutomationProperties.SetName(ti, _settings.DisplayName(tab));
                 ti.PreviewMouseLeftButtonDown += TabItem_PreviewMouseLeftButtonDown;
                 ti.PreviewMouseMove += TabItem_PreviewMouseMove;
@@ -215,22 +219,40 @@ namespace OmniAIHub
             UpdateHints();
         }
 
-        // ---------- AI tab header: colour dot, name, account badge, close button ----------
+        // ---------- AI tab header: AI icon (or colour dot), name, account badge, close button ----------
+        private readonly Dictionary<string, System.Windows.Controls.Image> _tabIconImages = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, System.Windows.Media.Imaging.BitmapSource> _tabIcons = new(StringComparer.OrdinalIgnoreCase);
+        private static string IconDir => Path.Combine(AppDataDir, "Icons");
+        private bool IsCompact => _settings.LayoutMode == "compact";
+
         private object BuildTabHeader(AiTabProfile tab)
         {
-            var panel = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
+            bool compact = IsCompact;
+            var panel = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
 
             System.Windows.Media.Color accent;
             try { accent = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(DefaultProviders.DotColorFor(tab)); }
             catch { accent = System.Windows.Media.Colors.Gray; }
+            double fade = _initializedIds.Contains(tab.Id) ? 1.0 : 0.5;
             var dot = new System.Windows.Shapes.Ellipse
             {
-                Width = 9, Height = 9, Margin = new Thickness(0, 1, 8, 0),
-                Fill = new System.Windows.Media.SolidColorBrush(accent),
-                Opacity = _initializedIds.Contains(tab.Id) ? 1.0 : 0.35
+                Width = 9, Height = 9, Margin = new Thickness(0, 0, compact ? 0 : 7, 0), VerticalAlignment = VerticalAlignment.Center,
+                Fill = new System.Windows.Media.SolidColorBrush(accent), Opacity = fade
             };
+            var icon = new System.Windows.Controls.Image
+            {
+                Width = 16, Height = 16, Margin = new Thickness(0, 0, compact ? 0 : 7, 0), VerticalAlignment = VerticalAlignment.Center,
+                Stretch = System.Windows.Media.Stretch.Uniform, Visibility = Visibility.Collapsed, Opacity = fade
+            };
+            System.Windows.Media.RenderOptions.SetBitmapScalingMode(icon, System.Windows.Media.BitmapScalingMode.HighQuality);
             _tabDots[tab.Id] = dot;
+            _tabIconImages[tab.Id] = icon;
+            var cached = GetCachedIcon(tab.Id);
+            if (cached != null) { icon.Source = cached; icon.Visibility = Visibility.Visible; dot.Visibility = Visibility.Collapsed; }
+            panel.Children.Add(icon);
             panel.Children.Add(dot);
+
+            if (compact) return panel;   // icon only; the tab tooltip shows the name
 
             panel.Children.Add(new TextBlock { Text = tab.Name, VerticalAlignment = VerticalAlignment.Center });
 
@@ -242,8 +264,8 @@ namespace OmniAIHub
                 {
                     Background = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#2E3560")),
                     CornerRadius = new CornerRadius(8),
-                    Padding = new Thickness(7, 1, 7, 2),
-                    Margin = new Thickness(8, 0, 0, 0),
+                    Padding = new Thickness(6, 0, 6, 1),
+                    Margin = new Thickness(7, 0, 0, 0),
                     VerticalAlignment = VerticalAlignment.Center,
                     Child = new TextBlock
                     {
@@ -257,7 +279,7 @@ namespace OmniAIHub
             {
                 Style = (Style)FindResource("TabCloseButton"),
                 Tag = tab.Id,
-                ToolTip = "Hide this tab (you can bring it back in Settings > AI Tabs & Accounts)"
+                ToolTip = "Hide this tab (Ctrl+Shift+T brings it back)"
             };
             System.Windows.Automation.AutomationProperties.SetName(close, $"Hide tab {tab.Name}");
             close.Click += CloseTabButton_Click;
@@ -265,10 +287,74 @@ namespace OmniAIHub
             return panel;
         }
 
+        private System.Windows.Media.Imaging.BitmapSource? GetCachedIcon(string id)
+        {
+            if (_tabIcons.TryGetValue(id, out var c)) return c;
+            try
+            {
+                string f = Path.Combine(IconDir, id + ".png");
+                if (File.Exists(f))
+                {
+                    var bmp = DecodeIcon(File.ReadAllBytes(f));
+                    if (bmp != null) { _tabIcons[id] = bmp; return bmp; }
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        private static System.Windows.Media.Imaging.BitmapSource? DecodeIcon(byte[] bytes)
+        {
+            try
+            {
+                using var ms = new MemoryStream(bytes);
+                var bi = new System.Windows.Media.Imaging.BitmapImage();
+                bi.BeginInit();
+                bi.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                bi.StreamSource = ms;
+                bi.EndInit();
+                bi.Freeze();
+                return bi;
+            }
+            catch { return null; }
+        }
+
+        /// <summary>Takes the site's own icon (favicon) from the loaded page, shows it on the tab and keeps a copy for the next start.</summary>
+        private async Task SaveFaviconAsync(string id, WebView2 view)
+        {
+            try
+            {
+                var core = view.CoreWebView2;
+                if (core == null) return;
+                using var stream = await core.GetFaviconAsync(CoreWebView2FaviconImageFormat.Png);
+                if (stream == null) return;
+                using var ms = new MemoryStream();
+                await stream.CopyToAsync(ms);
+                var bytes = ms.ToArray();
+                if (bytes.Length < 64) return;
+                var bmp = DecodeIcon(bytes);
+                if (bmp == null) return;
+                _tabIcons[id] = bmp;
+                Directory.CreateDirectory(IconDir);
+                File.WriteAllBytes(Path.Combine(IconDir, id + ".png"), bytes);
+                if (_tabIconImages.TryGetValue(id, out var img))
+                {
+                    img.Source = bmp;
+                    img.Visibility = Visibility.Visible;
+                    if (_tabDots.TryGetValue(id, out var dot)) dot.Visibility = Visibility.Collapsed;
+                }
+            }
+            catch { }
+        }
+
         private void UpdateTabIndicators()
         {
             foreach (var kv in _tabDots)
-                kv.Value.Opacity = _initializedIds.Contains(kv.Key) ? 1.0 : 0.35;
+            {
+                double o = _initializedIds.Contains(kv.Key) ? 1.0 : 0.5;
+                kv.Value.Opacity = o;
+                if (_tabIconImages.TryGetValue(kv.Key, out var img)) img.Opacity = o;
+            }
         }
 
         private void CloseTabButton_Click(object sender, RoutedEventArgs e)
@@ -513,6 +599,75 @@ namespace OmniAIHub
         private void MenuNewTab_Click(object sender, RoutedEventArgs e) => OpenSettings(true);
         private void MenuSyncLog_Click(object sender, RoutedEventArgs e) => SyncLogButton_Click(sender, e);
         private void DevCredit_Click(object sender, MouseButtonEventArgs e) => AppLinks.Open(AppLinks.Website);
+
+
+        // ---------- Layout: compact mode and responsive top bar ----------
+        private bool _twoRows;
+
+        private void ApplyLayoutMetrics()
+        {
+            bool compact = IsCompact;
+            double h = compact ? 24 : 28;
+            foreach (var b in new System.Windows.Controls.Button[] { MenuButton, TabsLeftArrow, TabsRightArrow, QuickAddAiButton, SwapButton, SyncNowButton, ReloadTabButton, SleepTabButton, SplitViewButton, SynthesizeButton })
+                b.Height = h;
+            foreach (var c in new System.Windows.Controls.ComboBox[] { SourceProviderCombo, TargetProviderCombo, SyncModeCombo, WrapperCombo })
+                { c.MinHeight = 0; c.Height = h; }
+            RightHalf.ItemHeight = h + 2;
+            DevBar.Height = compact ? 14 : 16;
+            TopBar.Padding = compact ? new Thickness(5, 3, 5, 3) : new Thickness(6, 4, 6, 4);
+            foreach (var item in ProviderTabs.Items.OfType<TabItem>()) item.Height = h;
+            ApplyResponsiveLayout();
+        }
+
+        private void TopBar_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            if (e.WidthChanged) ApplyResponsiveLayout();
+        }
+
+        /// <summary>Narrow windows: shorter labels and smaller drop-downs; still too narrow: the Sync tools drop to a second row under the tabs.</summary>
+        private void ApplyResponsiveLayout()
+        {
+            if (TopBar == null || RightHalf == null || TopBar.ActualWidth < 100) return;
+            bool compact = IsCompact;
+            double inner = TopBar.ActualWidth - 14;
+
+            bool small = compact || inner < 1060;
+            var labelVis = small ? Visibility.Collapsed : Visibility.Visible;
+            SyncFromLabel.Visibility = labelVis;
+            SyncToLabel.Visibility = labelVis;
+            SourceProviderCombo.Width = TargetProviderCombo.Width = small ? (compact ? 100 : 108) : 128;
+            SyncModeCombo.Width = small ? (compact ? 92 : 98) : 104;
+            WrapperCombo.Width = small ? (compact ? 108 : 116) : 136;
+            SyncToLabel.Margin = new Thickness(0);
+            SourceProviderCombo.Margin = new Thickness(0, 0, small ? 6 : 0, 0);
+            DevSite.Visibility = TopBar.ActualWidth < 820 ? Visibility.Collapsed : Visibility.Visible;
+
+            RightHalf.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+            double rightNeeded = RightHalf.DesiredSize.Width + 10;
+            double leftMin = compact ? 230 : 340;
+            bool twoRows = inner < rightNeeded + leftMin;
+            SyncToLabel.Margin = small ? new Thickness(0) : new Thickness(8, 0, 6, 0);
+            if (twoRows == _twoRows && TopBarGrid.RowDefinitions.Count > 0 && (Grid.GetRow(RightHalf) == (twoRows ? 1 : 0))) return;
+            _twoRows = twoRows;
+            if (twoRows)
+            {
+                Grid.SetColumnSpan(LeftHalf, 2);
+                Grid.SetRow(RightHalf, 1);
+                Grid.SetColumn(RightHalf, 0);
+                Grid.SetColumnSpan(RightHalf, 2);
+                RightHalf.HorizontalAlignment = System.Windows.HorizontalAlignment.Left;
+                RightHalf.Margin = new Thickness(0, 5, 0, 0);
+            }
+            else
+            {
+                Grid.SetColumnSpan(LeftHalf, 1);
+                Grid.SetRow(RightHalf, 0);
+                Grid.SetColumn(RightHalf, 1);
+                Grid.SetColumnSpan(RightHalf, 1);
+                RightHalf.HorizontalAlignment = System.Windows.HorizontalAlignment.Right;
+                RightHalf.Margin = new Thickness(10, 0, 0, 0);
+            }
+        }
 
         // ---------- Tab strip arrows (shown only when the tabs are wider than the space they get) ----------
         private void UpdateTabArrows()
@@ -765,6 +920,8 @@ namespace OmniAIHub
 
                 string tabId = profile.Id;
                 view.CoreWebView2.NavigationCompleted += (_, _) => ApplyTabLook(tabId);
+                var loadingView = view;
+                view.CoreWebView2.FaviconChanged += async (_, _) => await SaveFaviconAsync(tabId, loadingView);
 
                 string url = !string.IsNullOrWhiteSpace(profile.LastUrl) ? profile.LastUrl : profile.Url;
                 if (!string.IsNullOrWhiteSpace(url))
@@ -905,6 +1062,7 @@ namespace OmniAIHub
                 _settings = dlg.ResultSettings;
                 SaveUserSettings();
                 RebuildTabsAndDropdowns();
+                ApplyLayoutMetrics();
                 ApplyBroadcastBar();
                 ApplyAllTabLooks();
                 string? hkErr = ApplyGlobalHotkey();
@@ -912,7 +1070,6 @@ namespace OmniAIHub
             }
         }
 
-        private void SettingsButton_Click(object sender, RoutedEventArgs e) => OpenSettings(false);
         private void QuickAddAiButton_Click(object sender, RoutedEventArgs e) => OpenSettings(true);
 
         private void SwapButton_Click(object sender, RoutedEventArgs e)

@@ -132,16 +132,19 @@
   <!-- ========== AI tabs: dark pills with accent bar ========== -->
   <Style TargetType="TabItem">
     <Setter Property="Foreground" Value="#D1D5DB" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="Padding" Value="8,0,4,0" />
+    <Setter Property="Margin" Value="0" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="TabItem">
           <Border x:Name="Bd" Background="#141829" BorderBrush="#262B3D" BorderThickness="1" CornerRadius="8"
-                  Margin="0,0,6,4" Padding="10,0,6,0" MinHeight="34" SnapsToDevicePixels="True">
+                  Margin="0,0,5,0" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
             <Grid>
-              <Border x:Name="Bar" Height="3" VerticalAlignment="Bottom" Margin="4,0,4,0" CornerRadius="2"
+              <Border x:Name="Bar" Height="2" VerticalAlignment="Bottom" Margin="6,0,6,0" CornerRadius="1"
                       Background="#6366F1" Visibility="Collapsed" />
-              <ContentPresenter ContentSource="Header" VerticalAlignment="Center" Margin="0,2,0,5" />
+              <ContentPresenter ContentSource="Header" VerticalAlignment="Center" Margin="0,0,0,1" />
             </Grid>
           </Border>
           <ControlTemplate.Triggers>

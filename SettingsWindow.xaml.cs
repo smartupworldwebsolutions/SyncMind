@@ -43,6 +43,7 @@ namespace OmniAIHub
                 MaxSyncChars = current.MaxSyncChars > 0 ? current.MaxSyncChars : 14000,
                 ShowBroadcastBar = current.ShowBroadcastBar,
                 SettingsVersion = current.SettingsVersion,
+                LayoutMode = current.LayoutMode == "compact" ? "compact" : "default",
                 SkipCloseConfirmForUnloaded = current.SkipCloseConfirmForUnloaded,
                 PreloadTabsInBackground = current.PreloadTabsInBackground,
                 ClosedTabIds = new List<string>(current.ClosedTabIds ?? new List<string>()),
@@ -60,6 +61,8 @@ namespace OmniAIHub
             ShowBroadcastBarBox.IsChecked = ResultSettings.ShowBroadcastBar;
             SkipConfirmBox.IsChecked = ResultSettings.SkipCloseConfirmForUnloaded;
             PreloadBox.IsChecked = ResultSettings.PreloadTabsInBackground;
+            LayoutCompactRadio.IsChecked = ResultSettings.LayoutMode == "compact";
+            LayoutDefaultRadio.IsChecked = ResultSettings.LayoutMode != "compact";
             HotkeyEnabledBox.IsChecked = ResultSettings.GlobalHotkeyEnabled;
             HotkeyCombo.SelectedIndex = 0;
             for (int i = 0; i < HotkeyCombo.Items.Count; i++)
@@ -83,10 +86,12 @@ namespace OmniAIHub
             GeneralPanel.Visibility = panel == GeneralPanel ? Visibility.Visible : Visibility.Collapsed;
             ProvidersPanel.Visibility = panel == ProvidersPanel ? Visibility.Visible : Visibility.Collapsed;
             SyncPanel.Visibility = panel == SyncPanel ? Visibility.Visible : Visibility.Collapsed;
+            DesignPanel.Visibility = panel == DesignPanel ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void NavGeneral_Click(object sender, RoutedEventArgs e) => ShowPanel(GeneralPanel);
         private void NavProviders_Click(object sender, RoutedEventArgs e) => ShowPanel(ProvidersPanel);
+        private void NavDesign_Click(object sender, RoutedEventArgs e) => ShowPanel(DesignPanel);
         private void NavSync_Click(object sender, RoutedEventArgs e) => ShowPanel(SyncPanel);
 
         private void Info(string text) => ProvidersInfo.Text = text;
@@ -312,6 +317,7 @@ namespace OmniAIHub
             ResultSettings.ShowBroadcastBar = ShowBroadcastBarBox.IsChecked == true;
             ResultSettings.SkipCloseConfirmForUnloaded = SkipConfirmBox.IsChecked == true;
             ResultSettings.PreloadTabsInBackground = PreloadBox.IsChecked == true;
+            ResultSettings.LayoutMode = LayoutCompactRadio.IsChecked == true ? "compact" : "default";
             ResultSettings.GlobalHotkeyEnabled = HotkeyEnabledBox.IsChecked == true;
             ResultSettings.GlobalHotkey = (HotkeyCombo.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Alt+Shift+Space";
             ResultSettings.AutoSendOnSync = AutoSendSyncBox.IsChecked == true;

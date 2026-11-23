@@ -90,3 +90,11 @@ Installer (2026-11-24, checked against files, not yet run): Packaging/installer.
 - **Broadcast bar default off**: `ShowBroadcastBar=false` default plus one-time migration in `LoadUserSettings` using `AppUserSettings.SettingsVersion` (2). TRAP: `SettingsWindow` must copy `SettingsVersion` (done) or the migration repeats every start.
 - **Icon**: `Assets/app.ico` is also an embedded `<Resource>`; `Window Icon="Assets/app.ico"`; `ApplyWindowIcon` is only a fallback.
 - Fixed widths: Sync combos 128/128/104/136; right side needs about 925 px, so MinWidth 1260.
+
+## 15 Layout pass 2 (2026-11-24)
+- **Title bar**: `WindowTheme.Register()` (called in `App.OnStartup`) hooks every Window's Loaded event and sets DWM attributes (dark 20, caption 35 = #0F1117, text 36, border 34). Native chrome is kept (snap, resize, system buttons). Same class sets `SetCurrentProcessExplicitAppUserModelID("Smartupworld.OmniAIHub")` ONLY when unpackaged (GetCurrentPackageFullName == 15700); packaged MSIX keeps its own identity.
+- **Metrics**: `ApplyLayoutMetrics()` sets Height of all bar buttons/combos (28, compact 24), tab pill height, DevBar height, then calls `ApplyResponsiveLayout()`. Called at load and after Settings save. New controls in the top bar must be added to the arrays there.
+- **Responsive**: `TopBar_SizeChanged` -> `ApplyResponsiveLayout()`: inner < 1060 or compact => hide "Sync from"/"to" labels and narrow combos; if inner < right-side desired width + 340 (230 compact) => `_twoRows`: LeftHalf spans both columns, `RightHalf` (a WrapPanel) moves to row 1. `DevSite` hidden under 820 px.
+- **Tab icons**: `BuildTabHeader` shows an Image from `GetCachedIcon(tabId)` else the colour dot; `LoadTabCoreAsync` hooks `CoreWebView2.FaviconChanged` -> `SaveFaviconAsync` (PNG to `%LOCALAPPDATA%\OmniAIHub\Icons\<tabId>.png`). Unloaded tabs show at 50% opacity. Compact mode: header = icon only, Height 24, no close button.
+- **Settings**: `AppUserSettings.LayoutMode` ("default"/"compact"), page `DesignPanel` (copied in ctor, saved in Save_Click). ⚙ top-bar button and `SettingsButton_Click` removed.
+- **TabControl margin trick**: `ProviderTabs Margin="-2,-1,0,1"` cancels the default TabPanel margin so tabs line up with the buttons; if tabs look 1-2 px off after a theme change, adjust there.

@@ -18,6 +18,7 @@
         <TextBlock Text="Settings" FontSize="20" FontWeight="Bold" Foreground="#FFFFFF" Margin="12,0,0,16" />
         <Button x:Name="NavGeneral" AutomationProperties.Name="General and tray settings" Content="⚙  General &amp; Tray" Style="{StaticResource NavButton}" Click="NavGeneral_Click" />
         <Button x:Name="NavProviders" AutomationProperties.Name="AI tabs and accounts" Content="🤖  AI Tabs &amp; Accounts" Style="{StaticResource NavButton}" Click="NavProviders_Click" />
+        <Button x:Name="NavDesign" AutomationProperties.Name="Design and layout" Content="🎨  Design" Style="{StaticResource NavButton}" Click="NavDesign_Click" />
         <Button x:Name="NavSync" AutomationProperties.Name="Sync engine settings" Content="⚡  Sync Engine" Style="{StaticResource NavButton}" Click="NavSync_Click" />
       </StackPanel>
     </Border>
@@ -48,6 +49,15 @@
             <ComboBoxItem Content="Win+Shift+O" />
           </ComboBox>
         </StackPanel>
+      </StackPanel>
+
+      <!-- Page: Design -->
+      <StackPanel x:Name="DesignPanel" Grid.Row="0" Visibility="Collapsed">
+        <TextBlock Text="Design" FontSize="18" FontWeight="SemiBold" Foreground="#FFFFFF" Margin="0,0,0,6" />
+        <TextBlock Foreground="#9CA3AF" TextWrapping="Wrap" Margin="0,0,0,16" Text="Choose how the top bar and tabs look. The window also re-arranges itself automatically when you make it narrower." />
+        <RadioButton x:Name="LayoutDefaultRadio" GroupName="Layout" Content="Default - AI icon and name on every tab, comfortable spacing" Foreground="#E5E7EB" FontSize="14" Margin="0,0,0,10" />
+        <RadioButton x:Name="LayoutCompactRadio" GroupName="Layout" Foreground="#E5E7EB" FontSize="14" Margin="0,0,0,10"><TextBlock TextWrapping="Wrap" MaxWidth="620" Text="Compact - tabs show only the AI icon (hover for the name), smaller buttons and bars. Best for small screens." /></RadioButton>
+        <TextBlock Foreground="#9CA3AF" FontSize="12" TextWrapping="Wrap" Margin="24,4,0,0" Text="In Compact the tab × button is hidden: use middle-click or right-click on a tab to hide it." />
       </StackPanel>
 
       <!-- Page 2: AI Tabs & Accounts -->

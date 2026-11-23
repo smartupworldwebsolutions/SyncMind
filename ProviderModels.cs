@@ -57,6 +57,8 @@ namespace OmniAIHub
         public bool ShowBroadcastBar { get; set; } = false;
         /// <summary>Bumped when a one-time settings migration has run (2 = Broadcast bar hidden by default).</summary>
         public int SettingsVersion { get; set; } = 0;
+        /// <summary>"default" or "compact" (icon-only tabs, smaller bars). Set in Settings > Design.</summary>
+        public string LayoutMode { get; set; } = "default";
         /// <summary>Skip the "hide this tab?" question for tabs that were never loaded (nothing to lose).</summary>
         public bool SkipCloseConfirmForUnloaded { get; set; } = false;
         /// <summary>After the visible tab opens, open the other tabs one by one in the background.</summary>
