@@ -19,6 +19,8 @@ Open items: user has NOT yet run commit 838e929+ (Stage 2: fast start, Synthesiz
 
 - 2026-11-24 Sync Claude->Gemini fix (WebViewBridge.cs): cause = Gemini's Quill editor ignored DOM-replace injection so Send stayed disabled and the Enter fallback is ignored by Gemini. Now: Gemini-only injection via execCommand('insertText') then synthetic paste fallback (status INJECT_EMPTY_... if it still fails); send waits up to ~3 s for an enabled Send button before Enter fallback; reply extraction for Gemini/Claude strips buttons/icons/hidden labels ('Gemini said', Export, Copy) and has a Claude fallback. Claude/ChatGPT injection unchanged. NOT tested on Windows yet. Gemini 'file card' content is only what is in the DOM text (v1.1 idea: code-block/artifact sync mode).
 
+- 2026-11-24 (later) DONE, build-checked only: About window = Developer/Website/Email/Privacy/data folder (phone+address removed from About and AppLinks, decision: Store needs only email+website); DevBar height 28 and maximize overhang now per-monitor DPI (GetSystemMetricsForDpi + DpiChanged) to fix top/bottom bars touching edges; new Sync mode "Code / file" (WebViewBridge.ExtractLastBlockAsync: artifact/canvas panels then last <pre>/code-block, raw text); status bar warns when reply has images/files ("text only"); STORE_LISTING.md says Sync is text only. Selectors for artifact/canvas panels are GUESSES: test on real Claude/Gemini pages. File/image/zip transfer = v1.2 idea, not built.
+
 ## What exists
 Installed Windows desktop app (WPF, .NET 10, WebView2, ONNX). Repo: smartupworldwebsolutions/omniaihub (private, main). See BLUEPRINT.md.
 

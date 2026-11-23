@@ -82,9 +82,10 @@
           <TextBlock x:Name="SyncToLabel" Text="to" Foreground="#9CA3AF" VerticalAlignment="Center" Margin="8,0,6,0" />
           <ComboBox x:Name="TargetProviderCombo" AutomationProperties.Name="Sync to AI" Width="128" MinHeight="0" Height="28" VerticalAlignment="Center" Margin="0,0,0,0" ToolTip="The AI that will receive the copied text" SelectionChanged="SyncSelection_Changed" />
           <Button x:Name="SwapButton" AutomationProperties.Name="Swap From and To" Content="⇄" FontSize="14" ToolTip="Swap the two AIs" Style="{StaticResource DarkButton}" Height="28" MinWidth="30" Padding="5,0" Margin="4,0,0,0" VerticalAlignment="Center" Click="SwapButton_Click" />
-          <ComboBox x:Name="SyncModeCombo" AutomationProperties.Name="What to copy" Width="104" MinHeight="0" Height="28" VerticalAlignment="Center" SelectedIndex="0" Margin="6,0,0,0" ToolTip="What to copy: only the last reply, or the last 8 messages for more context" SelectionChanged="SyncSelection_Changed">
+          <ComboBox x:Name="SyncModeCombo" AutomationProperties.Name="What to copy" Width="104" MinHeight="0" Height="28" VerticalAlignment="Center" SelectedIndex="0" Margin="6,0,0,0" ToolTip="What to copy: the last reply, the last 8 messages, or only the last code block / file (raw text). Images and files are never copied." SelectionChanged="SyncSelection_Changed">
             <ComboBoxItem Content="Last reply" Tag="last" />
             <ComboBoxItem Content="Recent 8 msgs" Tag="context" />
+            <ComboBoxItem Content="Code / file" Tag="code" ToolTip="Copies only the last code block or file/canvas panel, as raw text without buttons" />
           </ComboBox>
           <ComboBox x:Name="WrapperCombo" AutomationProperties.Name="Sync wrapper" Width="136" MinHeight="0" Height="28" VerticalAlignment="Center" Margin="6,0,6,0" ToolTip="Add an instruction around the copied reply, for example Fact-Check &amp; Critique. Add your own: save a prompt in the Prompt Library with the category Wrapper." SelectionChanged="WrapperCombo_Changed" />
           <Button x:Name="SyncNowButton" AutomationProperties.Name="Sync reply now" Content="⚡ Sync" ToolTip="Copies the latest reply from the 'from' AI and pastes it into the 'to' AI" Style="{StaticResource AccentButton}" Height="28" Padding="12,0" Margin="0,0,8,0" VerticalAlignment="Center" Click="SyncNowButton_Click" />
@@ -129,7 +130,7 @@
       </DockPanel>
     </Border>
     <!-- Developer bar: status on the left, website in the middle, credit on the right -->
-    <Grid x:Name="DevBar" Grid.Row="4" Margin="10,3,10,5" Height="16">
+    <Grid x:Name="DevBar" Grid.Row="4" Margin="10,0,10,0" Height="28">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />

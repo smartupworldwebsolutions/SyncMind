@@ -12,8 +12,6 @@ namespace OmniAIHub
             DevText.Text = AppLinks.DeveloperName;
             WebsiteRun.Text = AppLinks.Website.Replace("https://", "");
             EmailRun.Text = AppLinks.Email;
-            PhoneText.Text = AppLinks.Phone;
-            AddressText.Text = AppLinks.Address;
             PrivacyRun.Text = AppLinks.PrivacyPolicy.Replace("https://", "");
             DataPathText.Text = MainWindow.AppDataDir;
         }
@@ -29,7 +27,6 @@ namespace OmniAIHub
         private void PrivacyPolicy_Click(object sender, RoutedEventArgs e) => AppLinks.Open(AppLinks.PrivacyPolicy);
         private void Email_Click(object sender, RoutedEventArgs e) => AppLinks.Open("mailto:" + AppLinks.Email + "?subject=OmniAI%20Hub");
         private void CopyEmail_Click(object sender, RoutedEventArgs e) => Copy(AppLinks.Email, "Email");
-        private void CopyPhone_Click(object sender, RoutedEventArgs e) => Copy(AppLinks.Phone, "Phone number");
         private void DataFolder_Click(object sender, RoutedEventArgs e) => AppLinks.Open(MainWindow.AppDataDir);
         private void Close_Click(object sender, RoutedEventArgs e) => Close();
     }

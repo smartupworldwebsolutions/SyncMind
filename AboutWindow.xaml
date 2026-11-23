@@ -38,7 +38,7 @@
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
-          <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+          <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
         </Grid.RowDefinitions>
 
         <TextBlock Grid.Row="0" Style="{StaticResource Lbl}" Text="Developer" />
@@ -52,19 +52,13 @@
         <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource Val}"><Hyperlink Style="{StaticResource Link}" Click="Email_Click"><Run x:Name="EmailRun" /></Hyperlink></TextBlock>
         <Button Grid.Row="2" Grid.Column="2" Content="Copy" AutomationProperties.Name="Copy email" Style="{StaticResource Mini}" Click="CopyEmail_Click" />
 
-        <TextBlock Grid.Row="3" Style="{StaticResource Lbl}" Text="Phone" />
-        <TextBlock Grid.Row="3" Grid.Column="1" Style="{StaticResource Val}" x:Name="PhoneText" />
-        <Button Grid.Row="3" Grid.Column="2" Content="Copy" AutomationProperties.Name="Copy phone number" Style="{StaticResource Mini}" Click="CopyPhone_Click" />
 
-        <TextBlock Grid.Row="4" Style="{StaticResource Lbl}" Text="Location" />
-        <TextBlock Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource Val}" x:Name="AddressText" />
+        <TextBlock Grid.Row="3" Style="{StaticResource Lbl}" Text="Privacy" />
+        <TextBlock Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource Val}"><Hyperlink Style="{StaticResource Link}" Click="PrivacyPolicy_Click"><Run x:Name="PrivacyRun" /></Hyperlink></TextBlock>
 
-        <TextBlock Grid.Row="5" Style="{StaticResource Lbl}" Text="Privacy" />
-        <TextBlock Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource Val}"><Hyperlink Style="{StaticResource Link}" Click="PrivacyPolicy_Click"><Run x:Name="PrivacyRun" /></Hyperlink></TextBlock>
-
-        <TextBlock Grid.Row="6" Style="{StaticResource Lbl}" Text="Your data" />
-        <TextBlock Grid.Row="6" Grid.Column="1" Style="{StaticResource Val}" x:Name="DataPathText" FontFamily="Consolas" FontSize="12" ToolTip="Tabs, logins, settings, prompts and history are stored only on this PC" />
-        <Button Grid.Row="6" Grid.Column="2" Content="Open" AutomationProperties.Name="Open data folder" Style="{StaticResource Mini}" Click="DataFolder_Click" />
+        <TextBlock Grid.Row="4" Style="{StaticResource Lbl}" Text="Your data" />
+        <TextBlock Grid.Row="4" Grid.Column="1" Style="{StaticResource Val}" x:Name="DataPathText" FontFamily="Consolas" FontSize="12" ToolTip="Tabs, logins, settings, prompts and history are stored only on this PC" />
+        <Button Grid.Row="4" Grid.Column="2" Content="Open" AutomationProperties.Name="Open data folder" Style="{StaticResource Mini}" Click="DataFolder_Click" />
       </Grid>
     </Border>
 

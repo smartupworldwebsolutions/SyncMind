@@ -148,6 +148,60 @@ namespace OmniAIHub
             return JsonSerializer.Deserialize<string>(raw) ?? "";
         }
 
+        /// <summary>Raw text of the last code block, or the last file/canvas/artifact panel, with buttons removed. "" if none.</summary>
+        public static async Task<string> ExtractLastBlockAsync(WebView2? view, int maxChars = 14000)
+        {
+            if (view?.CoreWebView2 == null) return "";
+            string script = $$"""
+(() => {
+  try {
+    const vis = (el) => el.offsetParent !== null || el.getClientRects().length > 0;
+    const textOf = (el) => {
+      const c = el.cloneNode(true);
+      c.querySelectorAll('button, [role="button"], svg, mat-icon, .cdk-visually-hidden, .sr-only').forEach(n => n.remove());
+      return (c.innerText || c.textContent || '').replace(/\r/g, '').replace(/\u00a0/g, ' ').trim();
+    };
+    // 1) Side panels (Claude artifacts, Gemini canvas/immersive panel): take the last one that has text.
+    const panels = Array.from(document.querySelectorAll('[data-testid*="artifact"], [class*="artifact"], immersive-panel, code-immersive-panel, [class*="canvas"]'))
+      .filter(vis);
+    for (const el of panels.reverse()) {
+      const inner = el.querySelector('pre, code, .cm-content, [contenteditable]') || el;
+      const t = textOf(inner);
+      if (t.length >= 20) return t.slice(0, {{maxChars}});
+    }
+    // 2) Last code block in the chat.
+    const pres = Array.from(document.querySelectorAll('pre, code-block')).filter(vis);
+    for (const el of pres.reverse()) {
+      const t = textOf(el.matches('code-block') ? (el.querySelector('pre, code') || el) : el);
+      if (t.length >= 2) return t.slice(0, {{maxChars}});
+    }
+    return '';
+  } catch (e) { return ''; }
+})();
+""";
+            string raw = await view.CoreWebView2.ExecuteScriptAsync(script);
+            if (string.IsNullOrWhiteSpace(raw) || raw == "null") return "";
+            return JsonSerializer.Deserialize<string>(raw) ?? "";
+        }
+
+        /// <summary>True if the visible chat shows pictures or file cards (these are NOT copied by Sync).</summary>
+        public static async Task<bool> HasFilesOrImagesAsync(WebView2? view)
+        {
+            if (view?.CoreWebView2 == null) return false;
+            const string script = """
+(() => {
+  try {
+    const main = document.querySelector('main') || document.body;
+    const imgs = Array.from(main.querySelectorAll('img')).filter(i => i.offsetParent !== null && i.naturalWidth >= 120 && i.naturalHeight >= 120 && !i.closest('button, nav, header, aside'));
+    const files = main.querySelectorAll('a[download], [data-testid*="file"], [data-testid*="attachment"], [class*="attachment"], [class*="file-card"], [class*="uploaded"], a[href$=".zip"], a[href$=".pdf"]');
+    return imgs.length > 0 || files.length > 0;
+  } catch (e) { return false; }
+})();
+""";
+            string raw = await view.CoreWebView2.ExecuteScriptAsync(script);
+            return raw == "true";
+        }
+
         public static async Task<string> InjectAndSendAsync(
             WebView2? view,
             string displayName,

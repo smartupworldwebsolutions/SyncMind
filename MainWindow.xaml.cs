@@ -59,6 +59,7 @@ namespace OmniAIHub
             Loaded += MainWindow_Loaded;
             SourceInitialized += (_, _) => UpdateCaptionState();
             LocationChanged += (_, _) => { if (WindowState == WindowState.Maximized) UpdateCaptionState(); };
+            DpiChanged += (_, _) => UpdateCaptionState();
             Closed += (_, _) =>
             {
                 SaveUserSettings();
@@ -921,8 +922,8 @@ namespace OmniAIHub
             var src = _settings.Tabs.FirstOrDefault(t => t.Id == SelectedTag(SourceProviderCombo));
             string? dstTag = SelectedTag(TargetProviderCombo);
             var dst = _settings.Tabs.FirstOrDefault(t => t.Id == dstTag);
-            bool last = (SelectedTag(SyncModeCombo) ?? "last") == "last";
-            string what = last ? "last reply" : "last 8 messages";
+            string modeTag = SelectedTag(SyncModeCombo) ?? "last";
+            string what = modeTag == "code" ? "last code block / file" : modeTag == "last" ? "last reply" : "last 8 messages";
             if (src == null)
                 SyncNowButton.ToolTip = "Pick which AI to copy from.";
             else if (dstTag == "all")
@@ -1244,8 +1245,28 @@ namespace OmniAIHub
             bool max = WindowState == WindowState.Maximized;
             CaptionMaxButton.Content = max ? "\uE923" : "\uE922";
             CaptionMaxButton.ToolTip = max ? "Restore" : "Maximize";
-            RootLayout.Margin = max ? new Thickness(SystemParameters.WindowResizeBorderThickness.Left, SystemParameters.WindowResizeBorderThickness.Top,
-                                                    SystemParameters.WindowResizeBorderThickness.Right, SystemParameters.WindowResizeBorderThickness.Bottom) : new Thickness(0);
+            RootLayout.Margin = max ? MaximizedOverhang() : new Thickness(0);
+        }
+
+        [DllImport("user32.dll")] private static extern int GetSystemMetricsForDpi(int nIndex, uint dpi);
+
+        /// <summary>Size of the invisible frame a maximized borderless window hangs over the screen, for the monitor it is on.</summary>
+        private Thickness MaximizedOverhang()
+        {
+            try
+            {
+                var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(this);
+                uint d = (uint)Math.Round(dpi.PixelsPerInchX);
+                int pad = GetSystemMetricsForDpi(92, d);            // SM_CXPADDEDBORDER
+                double x = (GetSystemMetricsForDpi(32, d) + pad) / dpi.DpiScaleX;   // SM_CXSIZEFRAME
+                double y = (GetSystemMetricsForDpi(33, d) + pad) / dpi.DpiScaleY;   // SM_CYSIZEFRAME
+                return new Thickness(x, y, x, y);
+            }
+            catch
+            {
+                var t = SystemParameters.WindowResizeBorderThickness;
+                return new Thickness(t.Left, t.Top, t.Right, t.Bottom);
+            }
         }
 
         private void MainWindow_StateChanged(object? sender, EventArgs e)
@@ -1284,7 +1305,9 @@ namespace OmniAIHub
         {
             string? srcId = SelectedTag(SourceProviderCombo);
             string? dstChoice = SelectedTag(TargetProviderCombo);
-            bool lastReplyOnly = (SelectedTag(SyncModeCombo) ?? "last") == "last";
+            string modeTag = SelectedTag(SyncModeCombo) ?? "last";
+            bool codeMode = modeTag == "code";
+            bool lastReplyOnly = modeTag != "context";
 
             var srcProfile = _settings.Tabs.FirstOrDefault(t => t.Id == srcId);
             if (srcProfile == null || !_webViews.TryGetValue(srcProfile.Id, out var srcView))
@@ -1307,17 +1330,21 @@ namespace OmniAIHub
             }
 
             SyncSay($"Reading from {srcName}...");
-            string transcript = await WebViewBridge.ExtractTranscriptAsync(
-                srcView, srcProfile.ProviderType, srcProfile.Name, lastReplyOnly, _settings.MaxSyncChars,
-                DefaultProviders.ReplySelectorIsCustom(srcProfile) ? srcProfile.LastMessageSelector : null);
+            string transcript = codeMode
+                ? await WebViewBridge.ExtractLastBlockAsync(srcView, _settings.MaxSyncChars)
+                : await WebViewBridge.ExtractTranscriptAsync(
+                    srcView, srcProfile.ProviderType, srcProfile.Name, lastReplyOnly, _settings.MaxSyncChars,
+                    DefaultProviders.ReplySelectorIsCustom(srcProfile) ? srcProfile.LastMessageSelector : null);
 
             if (string.IsNullOrWhiteSpace(transcript))
             {
-                SyncSay($"No messages found in {srcName} tab yet.");
+                SyncSay(codeMode ? $"No code block or file found in {srcName}. Use 'Last reply' instead."
+                                 : $"No messages found in {srcName} tab yet.");
                 return;
             }
+            bool hasFiles = await WebViewBridge.HasFilesOrImagesAsync(srcView);
 
-            string pairKey = $"{srcProfile.Id}->{string.Join(",", targets.Select(t => t.Id))}:{lastReplyOnly}";
+            string pairKey = $"{srcProfile.Id}->{string.Join(",", targets.Select(t => t.Id))}:{modeTag}";
             if (_lastSyncedByPair.TryGetValue(pairKey, out var prev) && prev == transcript)
             {
                 if (!_warnedDuplicatePairs.Contains(pairKey))
@@ -1356,7 +1383,7 @@ namespace OmniAIHub
                 ToIds = targets.Select(t => t.Id).ToList(),
                 ToNames = targets.Select(t => _settings.DisplayName(t)).ToList()
             });
-            SyncSay($"Synced [{srcName}] -> {string.Join(" | ", results)}");
+            SyncSay($"Synced [{srcName}] -> {string.Join(" | ", results)}" + (hasFiles ? "  NOTE: images/files in the reply are not copied (text only)." : ""));
         }
 
         private async void SendButton_Click(object sender, RoutedEventArgs e)

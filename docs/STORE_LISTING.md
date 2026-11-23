@@ -1,6 +1,6 @@
 # OmniAI Hub — Store Listing, Product Page & Privacy Policy
 
-Source: Gemini draft, checked against the code by Claude on 2026-11-24 (features, built-in AI list). Fixes applied: no brand names in Store keywords, DeepAI + "Mistral Vibe" added, text-size wording matches the app, date and contact email filled in. OPEN: About window still shows phone/address; if kept, add them to Privacy Policy section 6.
+Source: Gemini draft, checked against the code by Claude on 2026-11-24 (features, built-in AI list). Fixes applied: no brand names in Store keywords, DeepAI + "Mistral Vibe" added, text-size wording matches the app, date and contact email filled in. About window now shows only Developer, Website, Email, Privacy, data folder (phone/address removed 2026-11-24).
 
 ## Part 1: Microsoft Store Listing
 
@@ -18,7 +18,7 @@ Every action in OmniAI Hub is started by your click. The app never sends message
 - **Separate Logins Per Tab:** Run multiple AI services—or multiple accounts of the same AI—side by side without session conflicts.
 - **One-Click Add & Custom Sites:** Pick from a built-in directory of AI chat websites or add your own URLs.
 - **Broadcast:** Type one prompt and send it to several selected AI tabs at once.
-- **Sync:** Copy the latest reply from one AI tab directly into another AI's chat box in one click.
+- **Sync:** Copy the latest reply (or just the last code block or file text) from one AI tab directly into another AI's chat box in one click. Sync copies text only; images and file attachments are not transferred.
 - **Synthesize:** Gather replies from several AI tabs and send them to a chosen AI to compare and write a combined answer.
 - **Split View:** View two AI conversations side by side on the same screen.
 - **Prompt Library & Sync History:** Save reusable prompts and review past syncs locally on your PC.
@@ -68,7 +68,7 @@ OmniAI Hub is a free desktop workspace for Windows 10 and Windows 11 (64-bit) bu
 - **Built-In AI Directory & Custom Sites:** Add popular AI chat websites in one click, or add any website URL you want to keep in your workspace.
 - **Multiple Accounts Side by Side:** Every tab has its own isolated storage, letting you sign in to two or more accounts of the same AI service at the same time.
 - **Broadcast:** Write a single prompt and send it to multiple ticked AI tabs at once.
-- **Sync:** Copy the latest reply from one AI tab into another AI's input box with one click.
+- **Sync:** Copy the latest reply, or just the last code block or file text, from one AI tab into another AI's input box with one click. Sync transfers text only; images and file attachments are not copied.
 - **Synthesize:** Gather replies from several AI tabs and send them to one chosen AI to compare and write the best combined answer.
 - **Split View:** Place two AI tabs side by side to read or work across both at the same time.
 - **Prompt Library & Sync History:** Save prompts you use often and look back through your sync history—stored locally on your computer.
