@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 
 namespace OmniAIHub
 {
@@ -15,9 +16,21 @@ namespace OmniAIHub
         public string AccountEmail { get => _accountEmail; set { _accountEmail = value ?? ""; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(AccountEmail))); } }
 
         public string Id { get; set; } = Guid.NewGuid().ToString("N")[..8];
-        public string Name { get; set; } = "Custom AI";
+        private string _name = "Custom AI";
+        private string _url = "https://";
+        public string Name { get => _name; set { _name = value ?? ""; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Name))); } }
         public string ProviderType { get; set; } = "custom";
-        public string Url { get; set; } = "https://";
+        public string Url { get => _url; set { _url = value ?? ""; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Url))); } }
+        /// <summary>Optional colour for the tab dot, e.g. #22C55E. Empty = the AI's normal colour.</summary>
+        public string AccentColor { get; set; } = "";
+
+        public AiTabProfile Clone() => (AiTabProfile)MemberwiseCloneWithoutEvents();
+        private object MemberwiseCloneWithoutEvents()
+        {
+            var c = (AiTabProfile)MemberwiseClone();
+            c.PropertyChanged = null;
+            return c;
+        }
         public string LastUrl { get; set; } = "";
         public bool Enabled { get; set; } = true;
         public string InputSelector { get; set; } = "div[contenteditable='true'], textarea";
@@ -60,6 +73,42 @@ namespace OmniAIHub
 
     public static class DefaultProviders
     {
+        /// <summary>Guess the AI from its web address.</summary>
+        public static string DetectType(string url)
+        {
+            string lower = (url ?? "").ToLowerInvariant();
+            if (lower.Contains("gemini.google")) return "gemini";
+            if (lower.Contains("chatgpt.com") || lower.Contains("chat.openai")) return "chatgpt";
+            if (lower.Contains("claude.ai")) return "claude";
+            if (lower.Contains("deepseek")) return "deepseek";
+            if (lower.Contains("mistral")) return "mistral";
+            if (lower.Contains("perplexity")) return "perplexity";
+            if (lower.Contains("grok")) return "grok";
+            if (lower.Contains("kimi")) return "kimi";
+            if (lower.Contains("copilot.microsoft")) return "copilot";
+            if (lower.Contains("deepai")) return "deepai";
+            return "custom";
+        }
+
+        /// <summary>The built-in selectors for an AI type (a blank custom profile for unknown types).</summary>
+        public static AiTabProfile DefaultFor(string providerType) =>
+            GetDefaults().FirstOrDefault(p => p.ProviderType == providerType) ?? new AiTabProfile { ProviderType = "custom" };
+
+        /// <summary>True when the user changed the reply selector away from the built-in one (or it is a custom AI).</summary>
+        public static bool ReplySelectorIsCustom(AiTabProfile t)
+        {
+            if (string.IsNullOrWhiteSpace(t.LastMessageSelector)) return false;
+            if (t.ProviderType == "custom") return t.LastMessageSelector.Trim() != "main";
+            return t.LastMessageSelector.Trim() != DefaultFor(t.ProviderType).LastMessageSelector.Trim();
+        }
+
+        public static string DotColorFor(AiTabProfile t)
+        {
+            string c = (t.AccentColor ?? "").Trim();
+            if (System.Text.RegularExpressions.Regex.IsMatch(c, "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")) return c;
+            return AccentFor(t.ProviderType);
+        }
+
         /// <summary>Colour of the small dot shown on each AI tab.</summary>
         public static string AccentFor(string providerType) => providerType switch
         {

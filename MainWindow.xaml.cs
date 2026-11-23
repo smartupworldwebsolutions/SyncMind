@@ -166,6 +166,7 @@ namespace OmniAIHub
                 ti.PreviewMouseMove += TabItem_PreviewMouseMove;
                 ti.PreviewMouseDown += TabItem_PreviewMouseDown;
                 ti.Drop += TabItem_Drop;
+                ti.ContextMenu = BuildTabMenu(tab.Id);
                 ProviderTabs.Items.Add(ti);
 
                 if (!_webViews.ContainsKey(tab.Id))
@@ -193,7 +194,7 @@ namespace OmniAIHub
             var panel = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
 
             System.Windows.Media.Color accent;
-            try { accent = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(DefaultProviders.AccentFor(tab.ProviderType)); }
+            try { accent = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(DefaultProviders.DotColorFor(tab)); }
             catch { accent = System.Windows.Media.Colors.Gray; }
             var dot = new System.Windows.Shapes.Ellipse
             {
@@ -782,7 +783,7 @@ namespace OmniAIHub
 
         private void OpenSettings(bool openProvidersTab)
         {
-            var dlg = new SettingsWindow(_settings, openProvidersTab) { Owner = this };
+            var dlg = new SettingsWindow(_settings, openProvidersTab, ClearSessionAsync, OpenDevToolsAsync) { Owner = this };
             if (dlg.ShowDialog() == true)
             {
                 _settings = dlg.ResultSettings;
@@ -913,7 +914,8 @@ namespace OmniAIHub
 
             SyncSay($"Reading from {srcName}...");
             string transcript = await WebViewBridge.ExtractTranscriptAsync(
-                srcView, srcProfile.ProviderType, srcProfile.Name, lastReplyOnly, _settings.MaxSyncChars);
+                srcView, srcProfile.ProviderType, srcProfile.Name, lastReplyOnly, _settings.MaxSyncChars,
+                DefaultProviders.ReplySelectorIsCustom(srcProfile) ? srcProfile.LastMessageSelector : null);
 
             if (string.IsNullOrWhiteSpace(transcript))
             {
@@ -954,6 +956,12 @@ namespace OmniAIHub
             }
 
             _lastSyncedByPair[pairKey] = transcript;
+            Stores.AddHistory(new HistoryEntry
+            {
+                Mode = "Sync", From = srcName, Text = syncPacket,
+                ToIds = targets.Select(t => t.Id).ToList(),
+                ToNames = targets.Select(t => _settings.DisplayName(t)).ToList()
+            });
             SyncSay($"Synced [{srcName}] -> {string.Join(" | ", results)}");
         }
 
@@ -966,14 +974,18 @@ namespace OmniAIHub
                 PromptBox.Focus();
                 return;
             }
-
             var targets = BroadcastTargets();
             if (targets.Count == 0)
             {
-                BroadcastSay("Tick at least one AI above first.");
+                BroadcastSay("Tick at least one AI first.");
                 return;
             }
+            await SendTextToTabsAsync(prompt, targets, "Broadcast", "You");
+        }
 
+        /// <summary>Types text into each target tab and sends it; logs it to History.</summary>
+        private async Task SendTextToTabsAsync(string text, List<AiTabProfile> targets, string mode, string from)
+        {
             SendButton.IsEnabled = false;
             var results = new List<string>();
             try
@@ -988,7 +1000,7 @@ namespace OmniAIHub
                     {
                         await EnsureTabLoadedAsync(tab);
                         string r = await WebViewBridge.InjectAndSendAsync(
-                            _webViews[tab.Id], tab.Name, prompt, tab.InputSelector, tab.SendButtonSelector, true);
+                            _webViews[tab.Id], tab.Name, text, tab.InputSelector, tab.SendButtonSelector, true);
                         results.Add(r);
                     }
                     catch (Exception ex)
@@ -996,6 +1008,12 @@ namespace OmniAIHub
                         results.Add($"{name}: failed ({ex.Message})");
                     }
                 }
+                Stores.AddHistory(new HistoryEntry
+                {
+                    Mode = mode, From = from, Text = text,
+                    ToIds = targets.Select(t => t.Id).ToList(),
+                    ToNames = targets.Select(t => _settings.DisplayName(t)).ToList()
+                });
                 BroadcastSay(string.Join(" | ", results));
             }
             finally
@@ -1003,5 +1021,142 @@ namespace OmniAIHub
                 SendButton.IsEnabled = true;
             }
         }
+
+        // ---------- Per-tab actions (tab right-click menu and Settings) ----------
+        private System.Windows.Controls.ContextMenu BuildTabMenu(string id)
+        {
+            var menu = new System.Windows.Controls.ContextMenu();
+            void Add(string header, Action act)
+            {
+                var mi = new System.Windows.Controls.MenuItem { Header = header };
+                mi.Click += (_, _) => act();
+                menu.Items.Add(mi);
+            }
+            Add("↻  Reload", () => { SelectTabById(id); ReloadTabButton_Click(this, new RoutedEventArgs()); });
+            Add("🛠  Open DevTools", async () => StatusText.Text = await OpenDevToolsAsync(id));
+            Add("🧹  Clear session / cookies (log out)", async () =>
+            {
+                var p = _settings.Tabs.FirstOrDefault(t => t.Id == id);
+                if (p == null) return;
+                if (System.Windows.MessageBox.Show(this,
+                        $"Log out of {_settings.DisplayName(p)} and delete this tab's cookies and saved site data?\n\nOther tabs are not affected.",
+                        "Clear session", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                StatusText.Text = await ClearSessionAsync(id);
+            });
+            menu.Items.Add(new System.Windows.Controls.Separator());
+            Add("✕  Hide tab", () => HideTab(id));
+            return menu;
+        }
+
+        /// <summary>Opens the browser developer tools for a tab (loads it first if needed).</summary>
+        public async Task<string> OpenDevToolsAsync(string id)
+        {
+            var p = _settings.Tabs.FirstOrDefault(t => t.Id == id);
+            if (p == null || !_webViews.ContainsKey(id)) return "Save the settings first, then open DevTools for this tab.";
+            try
+            {
+                await EnsureTabLoadedAsync(p);
+                _webViews[id].CoreWebView2?.OpenDevToolsWindow();
+                return $"Opened DevTools for {_settings.DisplayName(p)}.";
+            }
+            catch (Exception ex) { return $"Could not open DevTools: {ex.Message}"; }
+        }
+
+        /// <summary>Deletes one tab's cookies and site data (its own profile only) so another account can sign in.</summary>
+        public async Task<string> ClearSessionAsync(string id)
+        {
+            var p = _settings.Tabs.FirstOrDefault(t => t.Id == id);
+            string name = p != null ? _settings.DisplayName(p) : "this tab";
+            try
+            {
+                if (_initializedIds.Contains(id) && _webViews.TryGetValue(id, out var view) && view.CoreWebView2 != null)
+                {
+                    await view.CoreWebView2.Profile.ClearBrowsingDataAsync();
+                    if (p != null)
+                    {
+                        p.LastUrl = "";
+                        SaveUserSettings();
+                        view.CoreWebView2.Navigate(p.Url);
+                    }
+                    return $"Cleared the session for {name}. You can now sign in with another account.";
+                }
+                string folder = Path.Combine(AppDataDir, "Profiles", id);
+                if (Directory.Exists(folder)) Directory.Delete(folder, true);
+                if (p != null) { p.LastUrl = ""; SaveUserSettings(); }
+                return $"Cleared the session for {name}.";
+            }
+            catch (Exception ex) { return $"Could not clear {name}: {ex.Message}"; }
+        }
+
+        // ---------- Prompt Library ----------
+        private async void OpenPromptLibrary()
+        {
+            var dlg = new PromptLibraryWindow { Owner = this };
+            if (dlg.ShowDialog() != true || dlg.ChosenText == null) return;
+
+            string text = dlg.ChosenText;
+            if (text.Contains("{{last_reply}}", StringComparison.OrdinalIgnoreCase))
+            {
+                var src = _settings.Tabs.FirstOrDefault(t => t.Id == SelectedTag(SourceProviderCombo));
+                if (src == null || !_webViews.TryGetValue(src.Id, out var srcView))
+                {
+                    StatusText.Text = "Pick an AI in 'Sync from' first - {{last_reply}} is taken from it.";
+                    return;
+                }
+                await EnsureTabLoadedAsync(src);
+                StatusText.Text = $"Reading the last reply from {_settings.DisplayName(src)}...";
+                string reply = await WebViewBridge.ExtractTranscriptAsync(srcView, src.ProviderType, src.Name, true, _settings.MaxSyncChars,
+                    DefaultProviders.ReplySelectorIsCustom(src) ? src.LastMessageSelector : null);
+                if (string.IsNullOrWhiteSpace(reply))
+                {
+                    StatusText.Text = $"No reply found in {_settings.DisplayName(src)} to fill {{{{last_reply}}}}.";
+                    return;
+                }
+                text = System.Text.RegularExpressions.Regex.Replace(text, @"\{\{last_reply\}\}", reply.Replace("$", "$$"),
+                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            }
+
+            if (dlg.BroadcastNow)
+            {
+                var targets = BroadcastTargets();
+                if (targets.Count == 0)
+                {
+                    SetBroadcastBarVisible(true);
+                    PromptBox.Text = text;
+                    StatusText.Text = "Tick at least one AI in the Broadcast bar, then press Broadcast.";
+                    return;
+                }
+                await SendTextToTabsAsync(text, targets, "Broadcast", "Prompt Library");
+            }
+            else
+            {
+                if (!_settings.ShowBroadcastBar) SetBroadcastBarVisible(true);
+                PromptBox.Text = text;
+                PromptBox.Focus();
+                PromptBox.CaretIndex = PromptBox.Text.Length;
+                StatusText.Text = "Prompt inserted. Edit it if needed, then press Broadcast.";
+            }
+        }
+
+        // ---------- History ----------
+        private async void OpenHistory()
+        {
+            var dlg = new HistoryWindow { Owner = this };
+            if (dlg.ShowDialog() != true || dlg.ResendEntry == null) return;
+            var entry = dlg.ResendEntry;
+            var targets = _settings.Tabs.Where(t => t.Enabled && entry.ToIds.Contains(t.Id)).ToList();
+            if (targets.Count == 0)
+            {
+                StatusText.Text = "Those AI tabs no longer exist or are hidden. The text is in the Broadcast box instead.";
+                SetBroadcastBarVisible(true);
+                PromptBox.Text = entry.Text;
+                return;
+            }
+            await SendTextToTabsAsync(entry.Text, targets, entry.Mode, entry.From + " (re-sent)");
+        }
+
+        private void MenuLibrary_Click(object sender, RoutedEventArgs e) => OpenPromptLibrary();
+        private void MenuHistory_Click(object sender, RoutedEventArgs e) => OpenHistory();
+        private void LibraryButton_Click(object sender, RoutedEventArgs e) => OpenPromptLibrary();
     }
 }

@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="OmniAI Hub Settings"
-        Width="860" Height="560"
+        Width="1000" Height="720" MinWidth="900" MinHeight="600"
         WindowStartupLocation="CenterOwner"
         Background="#0F1117" Foreground="#F3F4F6">
 
@@ -42,24 +42,29 @@
       <Grid x:Name="ProvidersPanel" Grid.Row="0" Visibility="Collapsed">
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
-          <RowDefinition Height="*" />
+          <RowDefinition Height="*" MinHeight="120" />
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" Text="AI Tabs &amp; Multi-Account Profiles" FontSize="18" FontWeight="SemiBold" Foreground="#FFFFFF" Margin="0,0,0,10" />
+        <DockPanel Grid.Row="0" Margin="0,0,0,8">
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+            <Button Content="⬆ Export…" AutomationProperties.Name="Export AI tabs to a file" ToolTip="Save all AI tabs, account labels and selectors to a JSON backup file (no passwords or logins are included)" Style="{StaticResource DarkBtn}" Margin="0,0,6,0" Click="Export_Click" />
+            <Button Content="⬇ Import…" AutomationProperties.Name="Import AI tabs from a file" ToolTip="Load AI tabs from a JSON backup file (tabs with the same id are replaced)" Style="{StaticResource DarkBtn}" Click="Import_Click" />
+          </StackPanel>
+          <TextBlock Text="AI Tabs &amp; Accounts" FontSize="18" FontWeight="SemiBold" Foreground="#FFFFFF" VerticalAlignment="Center" />
+        </DockPanel>
 
         <Grid Grid.Row="1">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="140" />
+            <ColumnDefinition Width="160" />
           </Grid.ColumnDefinitions>
-
           <ListBox x:Name="TabsListBox" AutomationProperties.Name="Configured AI tabs" SelectionChanged="TabsListBox_SelectionChanged" Grid.Column="0" Background="#161925" Foreground="#F3F4F6" BorderBrush="#262B3D" Margin="0,0,10,0">
             <ListBox.ItemTemplate>
               <DataTemplate>
                 <StackPanel Orientation="Horizontal" Margin="4">
-                  <CheckBox IsChecked="{Binding Enabled}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                  <CheckBox IsChecked="{Binding Enabled}" ToolTip="Show this tab" Margin="0,0,8,0" VerticalAlignment="Center" />
                   <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="#FFFFFF" Margin="0,0,8,0" VerticalAlignment="Center" />
                   <TextBlock Text="{Binding AccountName}" Foreground="#C7D2FE" FontSize="12" Margin="0,0,8,0" VerticalAlignment="Center" />
                   <TextBlock Text="{Binding Url}" Foreground="#9CA3AF" FontSize="11" VerticalAlignment="Center" />
@@ -67,57 +72,102 @@
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
-
           <StackPanel Grid.Column="1">
-            <Button Content="↑ Move Up" Style="{StaticResource DarkBtn}" Margin="0,0,0,6" Click="MoveUp_Click" />
-            <Button Content="↓ Move Down" Style="{StaticResource DarkBtn}" Margin="0,0,0,6" Click="MoveDown_Click" />
-            <Button Content="⧉ Duplicate Acct" ToolTip="Add another account of the selected AI" Style="{StaticResource DarkBtn}" Margin="0,0,0,6" Click="DuplicateAccount_Click" />
-            <Button Content="🗑 Remove Tab" Style="{StaticResource DarkBtn}" Margin="0,0,0,6" Click="RemoveTab_Click" />
+            <Button Content="↑ Move up" Style="{StaticResource DarkBtn}" Margin="0,0,0,5" Click="MoveUp_Click" />
+            <Button Content="↓ Move down" Style="{StaticResource DarkBtn}" Margin="0,0,0,5" Click="MoveDown_Click" />
+            <Button Content="⧉ Duplicate account" ToolTip="Add another login of the selected AI, with its own separate session" Style="{StaticResource DarkBtn}" Margin="0,0,0,5" Click="DuplicateAccount_Click" />
+            <Button Content="🗑 Remove tab" Style="{StaticResource DarkBtn}" Margin="0,0,0,12" Click="RemoveTab_Click" />
+            <Button Content="🧹 Clear session" ToolTip="Log out: delete this tab's cookies and site data so you can sign in with another account" Style="{StaticResource DarkBtn}" Margin="0,0,0,5" Click="ClearSession_Click" />
+            <Button Content="🛠 Open DevTools" ToolTip="Open the browser developer tools for this tab, to find new selectors" Style="{StaticResource DarkBtn}" Click="DevTools_Click" />
           </StackPanel>
         </Grid>
 
-        <!-- Selected tab: account label -->
+        <!-- Selected tab details -->
         <Border Grid.Row="2" Background="#161925" BorderBrush="#262B3D" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,10,0,0">
-          <Grid>
+          <Grid x:Name="DetailsGrid">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="190" />
+              <ColumnDefinition Width="2*" />
+              <ColumnDefinition Width="110" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" Margin="0,0,8,0">
-              <TextBlock Text="Account name (selected tab)" Foreground="#A5B4FC" FontSize="12" Margin="0,0,0,4" />
-              <TextBox x:Name="AccountNameBox" AutomationProperties.Name="Account name of selected tab" ToolTip="A short label such as Work or Personal. Shown on the tab and in the From/To lists." Background="#0F1117" Foreground="#FFFFFF" CaretBrush="#A5B4FC" BorderBrush="#2E3448" Padding="6,5" TextChanged="AccountBox_TextChanged" />
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,8,8">
+              <TextBlock Text="Tab name" Foreground="#A5B4FC" FontSize="12" Margin="0,0,0,3" />
+              <TextBox x:Name="NameBox" AutomationProperties.Name="Tab name" Background="#0F1117" Foreground="#FFFFFF" CaretBrush="#A5B4FC" BorderBrush="#2E3448" Padding="6,5" TextChanged="Detail_Changed" />
             </StackPanel>
-            <StackPanel Grid.Column="1" Margin="0,0,8,0">
-              <TextBlock Text="Account email (optional)" Foreground="#A5B4FC" FontSize="12" Margin="0,0,0,4" />
-              <TextBox x:Name="AccountEmailBox" AutomationProperties.Name="Account email of selected tab" ToolTip="Type the email you use to log in to this AI. Used only as a label." Background="#0F1117" Foreground="#FFFFFF" CaretBrush="#A5B4FC" BorderBrush="#2E3448" Padding="6,5" TextChanged="AccountBox_TextChanged" />
+            <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,8,8">
+              <TextBlock Text="Web address" Foreground="#A5B4FC" FontSize="12" Margin="0,0,0,3" />
+              <TextBox x:Name="UrlBox" AutomationProperties.Name="Web address" Background="#0F1117" Foreground="#FFFFFF" CaretBrush="#A5B4FC" BorderBrush="#2E3448" Padding="6,5" TextChanged="Detail_Changed" />
             </StackPanel>
-            <StackPanel Grid.Column="2">
-              <TextBlock Text="Show on tabs and lists" Foreground="#A5B4FC" FontSize="12" Margin="0,0,0,4" />
-              <ComboBox x:Name="LabelModeCombo" AutomationProperties.Name="Account label style" ToolTip="Show the account name or the account email next to each AI">
-                <ComboBoxItem Content="Account name" Tag="name" />
-                <ComboBoxItem Content="Account email" Tag="email" />
+            <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,8">
+              <TextBlock Text="Dot colour" Foreground="#A5B4FC" FontSize="12" Margin="0,0,0,3" />
+              <TextBox x:Name="AccentBox" AutomationProperties.Name="Dot colour" ToolTip="Optional, like #22C55E. Leave empty for the normal colour." Background="#0F1117" Foreground="#FFFFFF" CaretBrush="#A5B4FC" BorderBrush="#2E3448" Padding="6,5" TextChanged="Detail_Changed" />
+            </StackPanel>
+
+            <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,8,8">
+              <TextBlock Text="Account name" Foreground="#A5B4FC" FontSize="12" Margin="0,0,0,3" />
+              <TextBox x:Name="AccountNameBox" AutomationProperties.Name="Account name of selected tab" ToolTip="A short label such as Work or Personal. Shown on the tab and in the lists." Background="#0F1117" Foreground="#FFFFFF" CaretBrush="#A5B4FC" BorderBrush="#2E3448" Padding="6,5" TextChanged="Detail_Changed" />
+            </StackPanel>
+            <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,8,8">
+              <TextBlock Text="Account email (optional)" Foreground="#A5B4FC" FontSize="12" Margin="0,0,0,3" />
+              <TextBox x:Name="AccountEmailBox" AutomationProperties.Name="Account email of selected tab" ToolTip="The email you use to log in to this AI. Used only as a label." Background="#0F1117" Foreground="#FFFFFF" CaretBrush="#A5B4FC" BorderBrush="#2E3448" Padding="6,5" TextChanged="Detail_Changed" />
+            </StackPanel>
+            <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,8">
+              <TextBlock Text="Show label" Foreground="#A5B4FC" FontSize="12" Margin="0,0,0,3" />
+              <ComboBox x:Name="LabelModeCombo" AutomationProperties.Name="Account label style" ToolTip="Show the account name or the email next to each AI (all tabs)">
+                <ComboBoxItem Content="Name" Tag="name" />
+                <ComboBoxItem Content="Email" Tag="email" />
               </ComboBox>
             </StackPanel>
+
+            <TextBlock Grid.Row="2" Grid.ColumnSpan="3" Foreground="#9CA3AF" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,6"
+                       Text="Advanced - page selectors. If an AI website changes and Sync or Broadcast stops working, put new CSS selectors here (find them with Open DevTools). Separate alternatives with commas." />
+            <Grid Grid.Row="3" Grid.ColumnSpan="3">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                <TextBlock Text="Chat input box" Foreground="#A5B4FC" FontSize="12" Margin="0,0,0,3" />
+                <TextBox x:Name="InputSelBox" AutomationProperties.Name="Chat input box selector" FontFamily="Consolas" Background="#0F1117" Foreground="#FFFFFF" CaretBrush="#A5B4FC" BorderBrush="#2E3448" Padding="6,5" TextChanged="Detail_Changed" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                <TextBlock Text="Send button" Foreground="#A5B4FC" FontSize="12" Margin="0,0,0,3" />
+                <TextBox x:Name="SendSelBox" AutomationProperties.Name="Send button selector" FontFamily="Consolas" Background="#0F1117" Foreground="#FFFFFF" CaretBrush="#A5B4FC" BorderBrush="#2E3448" Padding="6,5" TextChanged="Detail_Changed" />
+              </StackPanel>
+              <StackPanel Grid.Column="2" Margin="0,0,8,0">
+                <TextBlock Text="AI reply" Foreground="#A5B4FC" FontSize="12" Margin="0,0,0,3" />
+                <TextBox x:Name="ReplySelBox" AutomationProperties.Name="AI reply selector" FontFamily="Consolas" Background="#0F1117" Foreground="#FFFFFF" CaretBrush="#A5B4FC" BorderBrush="#2E3448" Padding="6,5" TextChanged="Detail_Changed" />
+              </StackPanel>
+              <Button Grid.Column="3" Content="↺ Reset" AutomationProperties.Name="Reset selectors to default" ToolTip="Put back the built-in selectors for this AI" Style="{StaticResource DarkBtn}" VerticalAlignment="Bottom" Height="30" Click="ResetSelectors_Click" />
+            </Grid>
           </Grid>
         </Border>
 
         <!-- Add Custom AI / Account Bar -->
         <Border Grid.Row="3" Background="#161925" BorderBrush="#262B3D" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,10,0,0">
-          <StackPanel>
-            <TextBlock Text="Add New AI or Second Account (isolated login profile):" Foreground="#A5B4FC" FontSize="12" Margin="0,0,0,6" />
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Text="Add a new AI or account (it gets its own separate login):" Foreground="#A5B4FC" FontSize="12" Margin="0,0,0,6" />
             <Grid>
               <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="150" />
+                <ColumnDefinition Width="170" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
               </Grid.ColumnDefinitions>
-              <TextBox x:Name="NewAiNameBox" AutomationProperties.Name="New AI tab name" Grid.Column="0" Text="Claude #2" Background="#0F1117" Foreground="#FFFFFF" BorderBrush="#2E3448" Padding="6,5" Margin="0,0,6,0" />
-              <TextBox x:Name="NewAiUrlBox" AutomationProperties.Name="New AI tab address" Grid.Column="1" Text="https://claude.ai" Background="#0F1117" Foreground="#FFFFFF" BorderBrush="#2E3448" Padding="6,5" Margin="0,0,6,0" />
+              <TextBox x:Name="NewAiNameBox" AutomationProperties.Name="New AI tab name" Grid.Column="0" Text="My AI" Background="#0F1117" Foreground="#FFFFFF" CaretBrush="#A5B4FC" BorderBrush="#2E3448" Padding="6,5" Margin="0,0,6,0" />
+              <TextBox x:Name="NewAiUrlBox" AutomationProperties.Name="New AI tab address" Grid.Column="1" Text="https://" Background="#0F1117" Foreground="#FFFFFF" CaretBrush="#A5B4FC" BorderBrush="#2E3448" Padding="6,5" Margin="0,0,6,0" />
               <Button Grid.Column="2" Content="+ Add AI Tab" Style="{StaticResource AccentBtn}" Click="AddCustomAi_Click" />
             </Grid>
-          </StackPanel>
+          </DockPanel>
         </Border>
+        <TextBlock x:Name="ProvidersInfo" Grid.Row="3" Foreground="#A5B4FC" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,14,12,0" />
       </Grid>
 
       <!-- Page 3: Sync Engine -->

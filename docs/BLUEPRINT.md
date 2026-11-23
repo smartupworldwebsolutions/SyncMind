@@ -2,7 +2,7 @@
 Sections last checked against real code: 2026-11-23 after UI Phase A (files read in full unless noted).
 
 ## Index
-1 Overview · 10 Theme & UI (Phase A) · 2 Storage & packaging rules · 3 Startup & errors · 4 Tabs/WebView · 5 Sync engine · 6 Settings & About · 7 Tray · 8 Packaging · 9 Traps & past mistakes
+1 Overview · 10 Theme & UI · 11 Part 2 features · 2 Storage & packaging rules · 3 Startup & errors · 4 Tabs/WebView · 5 Sync engine · 6 Settings & About · 7 Tray · 8 Packaging · 9 Traps & past mistakes
 
 ## 1 Overview
 WPF app, net10.0-windows10.0.19041.0, WinExe. Packages: Microsoft.Web.WebView2, Microsoft.ML.OnnxRuntime. Namespace OmniAIHub. Developer: Smartupworld. Pages: https://smartupworld.com/omni-ai-hub and /omni-ai-hub/privacy-policy.
@@ -47,3 +47,14 @@ AppxManifest.xml template ({{IDENTITY_NAME}}, {{PUBLISHER}}, {{VERSION}}, {{PUBL
 - Broadcast loads any ticked tab that is not loaded yet, then sends (before, only already-loaded tabs received it).
 - Combo rebuilds are guarded by _updatingCombos/_uiReady so SelectionChanged cannot loop.
 - Not built yet: email auto-detect from the page, reply-ready dot (Phase B/C).
+
+## 11 Part 2 features (2026-11-23)
+- Selectors: AiTabProfile.InputSelector / SendButtonSelector / LastMessageSelector editable in Settings > AI Tabs (DetailsGrid). DefaultProviders.DefaultFor(type) = built-in values (↺ Reset). Reply selector is only used when DefaultProviders.ReplySelectorIsCustom(tab) is true; then WebViewBridge.ExtractTranscriptAsync(..., replySelector) tries it FIRST and falls back to the built-in per-AI logic. Config/selectors.json is still NOT read by the app (old, unused file).
+- AiTabProfile: Name/Url/AccountName/AccountEmail raise PropertyChanged (Settings list updates live); AccentColor optional (#RRGGBB) -> DefaultProviders.DotColorFor. Clone() copies without event handlers.
+- Per-tab actions: MainWindow.ClearSessionAsync(id) (CoreWebView2.Profile.ClearBrowsingDataAsync if loaded, else deletes Profiles\<id>) and OpenDevToolsAsync(id); passed into SettingsWindow as delegates; also on each tab's right-click menu (BuildTabMenu).
+- Export/Import (Settings): JSON {Version, App, AccountLabelMode, Tabs}. LastUrl stripped; logins never included. Import merges by Id (same Id replaced), only http/https URLs accepted. Save refuses invalid URLs.
+- Stores.cs: prompts.json (PromptTemplate, seeded with 3 examples on first run) and sync_history.json (HistoryEntry, newest first, capped at 500), written via temp file + move, all in AppDataDir.
+- PromptLibraryWindow: search, category filter, edit/save/delete, {{last_reply}} button; returns ChosenText + BroadcastNow. MainWindow.OpenPromptLibrary fills {{last_reply}} from the 'Sync from' tab, then inserts into PromptBox or sends.
+- HistoryWindow: search + type filter, Copy, Re-send (returns ResendEntry; MainWindow.OpenHistory re-sends to ToIds still enabled, else puts the text in PromptBox), Clear all.
+- Sending: SendTextToTabsAsync(text, targets, mode, from) is the one broadcast path (Broadcast button, Library, History) and logs history. Sync logs history itself.
+- Type-name traps: with UseWindowsForms, ContextMenu/MenuItem/Separator/MessageBox/Clipboard are ambiguous - write System.Windows.* in full.

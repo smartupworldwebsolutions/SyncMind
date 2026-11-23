@@ -23,6 +23,8 @@
               <MenuItem Header="➕  New AI Tab" InputGestureText="Ctrl+T" Click="MenuNewTab_Click" />
               <MenuItem Header="◫  Toggle Split View" InputGestureText="Ctrl+Shift+S" Click="MenuSplit_Click" />
               <MenuItem Header="📡  Show / Hide Broadcast Bar" InputGestureText="Ctrl+B" Click="MenuBroadcastBar_Click" />
+              <MenuItem Header="📚  Prompt Library" Click="MenuLibrary_Click" />
+              <MenuItem Header="🕒  Sync &amp; Broadcast History" Click="MenuHistory_Click" />
               <Separator />
               <MenuItem Header="⚙  Settings" Click="MenuSettings_Click" />
               <MenuItem Header="📖  Documentation &amp; Shortcuts" Click="MenuDocs_Click" />
@@ -83,6 +85,7 @@
       <DockPanel>
         <Button x:Name="HideBroadcastButton" AutomationProperties.Name="Hide broadcast bar" DockPanel.Dock="Right" Content="▾" ToolTip="Hide this bar (Ctrl+B or the ☰ menu shows it again)" Style="{StaticResource DarkButton}" Padding="10,4" Margin="6,0,0,0" Click="HideBroadcastButton_Click" />
         <Button x:Name="SendButton" AutomationProperties.Name="Broadcast prompt to ticked AIs" DockPanel.Dock="Right" Content="📡 Broadcast" ToolTip="Sends the message typed here to all ticked AI tabs at once" Style="{StaticResource AccentButton}" Padding="14,5" Margin="8,0,0,0" Click="SendButton_Click" />
+        <Button x:Name="LibraryButton" AutomationProperties.Name="Prompt library" DockPanel.Dock="Right" Content="📚" ToolTip="Prompt Library - saved prompts you can insert or broadcast" Style="{StaticResource DarkButton}" Padding="10,4" Margin="8,0,0,0" Click="LibraryButton_Click" />
         <TextBlock DockPanel.Dock="Left" Text="📡 Broadcast to" Foreground="#FFFFFF" FontWeight="SemiBold" VerticalAlignment="Center" Margin="2,0,8,0" ToolTip="Send one message to every AI you tick" />
         <ScrollViewer DockPanel.Dock="Left" MaxWidth="460" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" PreviewMouseWheel="BroadcastPills_MouseWheel" VerticalAlignment="Center" Margin="0,0,8,0">
           <StackPanel x:Name="BroadcastPills" Orientation="Horizontal" />

@@ -1,21 +1,37 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Diagnostics;
+using System.IO;
 using System.Linq;
+using System.Text.Json;
+using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 
 namespace OmniAIHub
 {
     public partial class SettingsWindow : Window
     {
         private readonly ObservableCollection<AiTabProfile> _tabs;
+        private readonly Func<string, Task<string>>? _clearSession;
+        private readonly Func<string, Task<string>>? _openDevTools;
+        private readonly HashSet<string> _savedIds;
+        private bool _loadingDetails;
+
         public AppUserSettings ResultSettings { get; private set; }
 
-        public SettingsWindow(AppUserSettings current, bool openProvidersTab = false)
+        public SettingsWindow(AppUserSettings current, bool openProvidersTab = false,
+                              Func<string, Task<string>>? clearSession = null, Func<string, Task<string>>? openDevTools = null)
         {
             InitializeComponent();
+            _clearSession = clearSession;
+            _openDevTools = openDevTools;
+            _savedIds = new HashSet<string>(current.Tabs.Select(t => t.Id));
+
             var ver = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
             VersionText.Text = "Version " + (ver?.ToString(3) ?? "1.0.0");
+
+            // The dialog edits COPIES; nothing changes until Save. Every new setting must be copied here AND saved in Save_Click.
             ResultSettings = new AppUserSettings
             {
                 MinimizeToTray = current.MinimizeToTray,
@@ -25,23 +41,9 @@ namespace OmniAIHub
                 MaxSyncChars = current.MaxSyncChars > 0 ? current.MaxSyncChars : 14000,
                 ShowBroadcastBar = current.ShowBroadcastBar,
                 AccountLabelMode = current.AccountLabelMode == "email" ? "email" : "name",
-                BroadcastTabIds = current.BroadcastTabIds == null ? null : new System.Collections.Generic.List<string>(current.BroadcastTabIds)
+                BroadcastTabIds = current.BroadcastTabIds == null ? null : new List<string>(current.BroadcastTabIds)
             };
-
-            _tabs = new ObservableCollection<AiTabProfile>(current.Tabs.Select(t => new AiTabProfile
-            {
-                Id = t.Id,
-                Name = t.Name,
-                ProviderType = t.ProviderType,
-                Url = t.Url,
-                LastUrl = t.LastUrl,
-                Enabled = t.Enabled,
-                InputSelector = t.InputSelector,
-                SendButtonSelector = t.SendButtonSelector,
-                LastMessageSelector = t.LastMessageSelector,
-                AccountName = t.AccountName,
-                AccountEmail = t.AccountEmail
-            }));
+            _tabs = new ObservableCollection<AiTabProfile>(current.Tabs.Select(t => t.Clone()));
 
             TabsListBox.ItemsSource = _tabs;
             MinimizeToTrayBox.IsChecked = ResultSettings.MinimizeToTray;
@@ -51,9 +53,13 @@ namespace OmniAIHub
             AutoSwitchTabBox.IsChecked = ResultSettings.AutoSwitchTabOnSync;
             MaxCharsBox.Text = ResultSettings.MaxSyncChars.ToString();
             LabelModeCombo.SelectedIndex = ResultSettings.AccountLabelMode == "email" ? 1 : 0;
-            AccountNameBox.IsEnabled = AccountEmailBox.IsEnabled = false;
+            ShowDetails(null);
 
-            if (openProvidersTab) ShowPanel(ProvidersPanel);
+            if (openProvidersTab)
+            {
+                ShowPanel(ProvidersPanel);
+                NewAiNameBox.Focus();
+            }
             else ShowPanel(GeneralPanel);
         }
 
@@ -70,128 +76,218 @@ namespace OmniAIHub
         private void NavSync_Click(object sender, RoutedEventArgs e) => ShowPanel(SyncPanel);
         private void NavAbout_Click(object sender, RoutedEventArgs e) => ShowPanel(AboutPanel);
 
-        private bool _loadingDetails;
+        private void Info(string text) => ProvidersInfo.Text = text;
 
-        private void TabsListBox_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+        // ---------- Selected tab details ----------
+        private void ShowDetails(AiTabProfile? t)
         {
             _loadingDetails = true;
-            if (TabsListBox.SelectedItem is AiTabProfile t)
-            {
-                AccountNameBox.IsEnabled = AccountEmailBox.IsEnabled = true;
-                AccountNameBox.Text = t.AccountName;
-                AccountEmailBox.Text = t.AccountEmail;
-            }
-            else
-            {
-                AccountNameBox.IsEnabled = AccountEmailBox.IsEnabled = false;
-                AccountNameBox.Text = AccountEmailBox.Text = "";
-            }
+            DetailsGrid.IsEnabled = t != null;
+            NameBox.Text = t?.Name ?? "";
+            UrlBox.Text = t?.Url ?? "";
+            AccentBox.Text = t?.AccentColor ?? "";
+            AccountNameBox.Text = t?.AccountName ?? "";
+            AccountEmailBox.Text = t?.AccountEmail ?? "";
+            InputSelBox.Text = t?.InputSelector ?? "";
+            SendSelBox.Text = t?.SendButtonSelector ?? "";
+            ReplySelBox.Text = t?.LastMessageSelector ?? "";
             _loadingDetails = false;
+            // label mode applies to all tabs, keep it usable
+            LabelModeCombo.IsEnabled = true;
         }
 
-        private void AccountBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+        private void TabsListBox_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
+            ShowDetails(TabsListBox.SelectedItem as AiTabProfile);
+
+        private void Detail_Changed(object sender, TextChangedEventArgs e)
         {
             if (_loadingDetails || TabsListBox.SelectedItem is not AiTabProfile t) return;
+            if (!string.IsNullOrWhiteSpace(NameBox.Text)) t.Name = NameBox.Text.Trim();
+            t.Url = UrlBox.Text.Trim();
+            t.AccentColor = AccentBox.Text.Trim();
             t.AccountName = AccountNameBox.Text.Trim();
             t.AccountEmail = AccountEmailBox.Text.Trim();
+            t.InputSelector = InputSelBox.Text.Trim();
+            t.SendButtonSelector = SendSelBox.Text.Trim();
+            t.LastMessageSelector = ReplySelBox.Text.Trim();
         }
 
+        private void ResetSelectors_Click(object sender, RoutedEventArgs e)
+        {
+            if (TabsListBox.SelectedItem is not AiTabProfile t) return;
+            var d = DefaultProviders.DefaultFor(t.ProviderType);
+            t.InputSelector = d.InputSelector;
+            t.SendButtonSelector = d.SendButtonSelector;
+            t.LastMessageSelector = d.LastMessageSelector;
+            ShowDetails(t);
+            Info($"Selectors for {t.Name} reset to the built-in ones.");
+        }
+
+        // ---------- List buttons ----------
         private void MoveUp_Click(object sender, RoutedEventArgs e)
         {
             int idx = TabsListBox.SelectedIndex;
-            if (idx > 0)
-            {
-                _tabs.Move(idx, idx - 1);
-                TabsListBox.SelectedIndex = idx - 1;
-            }
+            if (idx > 0) { _tabs.Move(idx, idx - 1); TabsListBox.SelectedIndex = idx - 1; }
         }
 
         private void MoveDown_Click(object sender, RoutedEventArgs e)
         {
             int idx = TabsListBox.SelectedIndex;
-            if (idx >= 0 && idx < _tabs.Count - 1)
-            {
-                _tabs.Move(idx, idx + 1);
-                TabsListBox.SelectedIndex = idx + 1;
-            }
+            if (idx >= 0 && idx < _tabs.Count - 1) { _tabs.Move(idx, idx + 1); TabsListBox.SelectedIndex = idx + 1; }
         }
 
         private void DuplicateAccount_Click(object sender, RoutedEventArgs e)
         {
-            if (TabsListBox.SelectedItem is not AiTabProfile src) return;
-            var clone = new AiTabProfile
-            {
-                Id = $"{src.ProviderType}-{Guid.NewGuid().ToString("N")[..6]}",
-                Name = src.Name,
-                AccountName = string.IsNullOrWhiteSpace(src.AccountName) ? "Account 2" : src.AccountName + " 2",
-                ProviderType = src.ProviderType,
-                Url = src.Url,
-                Enabled = true,
-                InputSelector = src.InputSelector,
-                SendButtonSelector = src.SendButtonSelector,
-                LastMessageSelector = src.LastMessageSelector
-            };
-            _tabs.Add(clone);
+            if (TabsListBox.SelectedItem is not AiTabProfile src) { Info("Select a tab first."); return; }
+            var clone = src.Clone();
+            clone.Id = $"{src.ProviderType}-{Guid.NewGuid().ToString("N")[..6]}";
+            clone.LastUrl = "";
+            clone.Enabled = true;
+            clone.AccountEmail = "";
+            clone.AccountName = string.IsNullOrWhiteSpace(src.AccountName) ? "Account 2" : src.AccountName + " 2";
+            _tabs.Insert(_tabs.IndexOf(src) + 1, clone);
             TabsListBox.SelectedItem = clone;
+            Info($"Added a second {src.Name} account with its own login. Rename it below.");
         }
 
         private void RemoveTab_Click(object sender, RoutedEventArgs e)
         {
-            if (TabsListBox.SelectedItem is AiTabProfile item && _tabs.Count > 1)
-                _tabs.Remove(item);
+            if (TabsListBox.SelectedItem is not AiTabProfile item) return;
+            if (_tabs.Count <= 1) { Info("At least one AI tab must stay."); return; }
+            if (System.Windows.MessageBox.Show(this, $"Remove the {item.Name} tab? (Untick it instead if you only want to hide it.)",
+                    "Remove tab", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            _tabs.Remove(item);
+        }
+
+        private async void ClearSession_Click(object sender, RoutedEventArgs e)
+        {
+            if (TabsListBox.SelectedItem is not AiTabProfile t) { Info("Select a tab first."); return; }
+            if (_clearSession == null) return;
+            if (System.Windows.MessageBox.Show(this, $"Log out of {t.Name} and delete this tab's cookies and saved site data?\n\nOther tabs are not affected.",
+                    "Clear session", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            Info(await _clearSession(t.Id));
+        }
+
+        private async void DevTools_Click(object sender, RoutedEventArgs e)
+        {
+            if (TabsListBox.SelectedItem is not AiTabProfile t) { Info("Select a tab first."); return; }
+            if (!_savedIds.Contains(t.Id)) { Info("This tab is new - press Save & Apply first."); return; }
+            if (_openDevTools != null) Info(await _openDevTools(t.Id));
         }
 
         private void AddCustomAi_Click(object sender, RoutedEventArgs e)
         {
             string name = NewAiNameBox.Text.Trim();
             string url = NewAiUrlBox.Text.Trim();
-            if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(url)) return;
+            if (string.IsNullOrWhiteSpace(name) || url.Length < 9) { Info("Type a name and a web address first."); return; }
             if (!url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) url = "https://" + url;
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || (uri.Scheme != "https" && uri.Scheme != "http"))
+            {
+                Info("That web address does not look right.");
+                return;
+            }
 
-            string pType = "custom";
-            string lower = url.ToLowerInvariant();
-            if (lower.Contains("gemini.google")) pType = "gemini";
-            else if (lower.Contains("chatgpt.com")) pType = "chatgpt";
-            else if (lower.Contains("claude.ai")) pType = "claude";
-            else if (lower.Contains("deepseek")) pType = "deepseek";
-            else if (lower.Contains("mistral")) pType = "mistral";
-
+            string pType = DefaultProviders.DetectType(url);
+            var d = DefaultProviders.DefaultFor(pType);
             var tab = new AiTabProfile
             {
                 Id = $"{pType}-{Guid.NewGuid().ToString("N")[..6]}",
                 Name = name,
                 ProviderType = pType,
                 Url = url,
-                Enabled = true
+                Enabled = true,
+                InputSelector = d.InputSelector,
+                SendButtonSelector = d.SendButtonSelector,
+                LastMessageSelector = d.LastMessageSelector
             };
             _tabs.Add(tab);
             TabsListBox.SelectedItem = tab;
+            TabsListBox.ScrollIntoView(tab);
+            Info(pType == "custom" ? "Added. For an unknown AI you may need to set the selectors below." : $"Added (recognised as {d.Name}).");
         }
 
-        private void OpenDeveloperPage_Click(object sender, RoutedEventArgs e)
+        // ---------- Export / Import ----------
+        private class ProfilesBackup
         {
-            AppLinks.Open(AppLinks.DeveloperPage);
+            public int Version { get; set; } = 1;
+            public string App { get; set; } = "OmniAI Hub";
+            public string AccountLabelMode { get; set; } = "name";
+            public List<AiTabProfile> Tabs { get; set; } = new();
         }
 
-        private void OpenPrivacyPolicy_Click(object sender, RoutedEventArgs e)
+        private void Export_Click(object sender, RoutedEventArgs e)
         {
-            AppLinks.Open(AppLinks.PrivacyPolicy);
+            var dlg = new Microsoft.Win32.SaveFileDialog
+            {
+                Title = "Export AI tabs",
+                FileName = $"omniaihub-tabs-{DateTime.Now:yyyy-MM-dd}.json",
+                Filter = "JSON file (*.json)|*.json"
+            };
+            if (dlg.ShowDialog(this) != true) return;
+            try
+            {
+                var backup = new ProfilesBackup
+                {
+                    AccountLabelMode = (LabelModeCombo.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "name",
+                    Tabs = _tabs.Select(t => { var c = t.Clone(); c.LastUrl = ""; return c; }).ToList()
+                };
+                File.WriteAllText(dlg.FileName, JsonSerializer.Serialize(backup, new JsonSerializerOptions { WriteIndented = true }));
+                Info($"Exported {backup.Tabs.Count} tabs. Logins are not included - you sign in again after importing.");
+            }
+            catch (Exception ex) { Info("Export failed: " + ex.Message); }
         }
 
-        private void OpenDataFolder_Click(object sender, RoutedEventArgs e)
+        private void Import_Click(object sender, RoutedEventArgs e)
         {
-            try { Process.Start(new ProcessStartInfo { FileName = MainWindow.AppDataDir, UseShellExecute = true }); } catch { }
+            var dlg = new Microsoft.Win32.OpenFileDialog { Title = "Import AI tabs", Filter = "JSON file (*.json)|*.json" };
+            if (dlg.ShowDialog(this) != true) return;
+            try
+            {
+                var backup = JsonSerializer.Deserialize<ProfilesBackup>(File.ReadAllText(dlg.FileName));
+                var incoming = (backup?.Tabs ?? new List<AiTabProfile>())
+                    .Where(t => !string.IsNullOrWhiteSpace(t.Id) && !string.IsNullOrWhiteSpace(t.Name) &&
+                                Uri.TryCreate(t.Url, UriKind.Absolute, out var u) && (u.Scheme == "https" || u.Scheme == "http"))
+                    .ToList();
+                if (incoming.Count == 0) { Info("No valid AI tabs found in that file."); return; }
+
+                int added = 0, replaced = 0;
+                foreach (var t in incoming)
+                {
+                    t.LastUrl = "";
+                    var existing = _tabs.FirstOrDefault(x => x.Id == t.Id);
+                    if (existing != null) { _tabs[_tabs.IndexOf(existing)] = t; replaced++; }
+                    else { _tabs.Add(t); added++; }
+                }
+                if (backup?.AccountLabelMode == "email") LabelModeCombo.SelectedIndex = 1;
+                Info($"Imported: {added} new, {replaced} updated. Press Save & Apply to keep them.");
+            }
+            catch (Exception ex) { Info("Import failed - not a valid OmniAI Hub backup (" + ex.Message + ")."); }
         }
+
+        // ---------- About ----------
+        private void OpenDeveloperPage_Click(object sender, RoutedEventArgs e) => AppLinks.Open(AppLinks.DeveloperPage);
+        private void OpenPrivacyPolicy_Click(object sender, RoutedEventArgs e) => AppLinks.Open(AppLinks.PrivacyPolicy);
+        private void OpenDataFolder_Click(object sender, RoutedEventArgs e) => AppLinks.Open(MainWindow.AppDataDir);
 
         private void Save_Click(object sender, RoutedEventArgs e)
         {
+            var bad = _tabs.FirstOrDefault(t => !Uri.TryCreate(t.Url, UriKind.Absolute, out var u) || (u.Scheme != "https" && u.Scheme != "http"));
+            if (bad != null)
+            {
+                ShowPanel(ProvidersPanel);
+                TabsListBox.SelectedItem = bad;
+                Info($"The web address of {bad.Name} is not valid. Fix it before saving.");
+                return;
+            }
+            if (!_tabs.Any(t => t.Enabled)) _tabs[0].Enabled = true;
+
             ResultSettings.MinimizeToTray = MinimizeToTrayBox.IsChecked == true;
             ResultSettings.HideOnClose = HideOnCloseBox.IsChecked == true;
             ResultSettings.ShowBroadcastBar = ShowBroadcastBarBox.IsChecked == true;
             ResultSettings.AutoSendOnSync = AutoSendSyncBox.IsChecked == true;
             ResultSettings.AutoSwitchTabOnSync = AutoSwitchTabBox.IsChecked == true;
             ResultSettings.MaxSyncChars = int.TryParse(MaxCharsBox.Text, out int c) && c >= 2000 ? c : 14000;
-            ResultSettings.AccountLabelMode = (LabelModeCombo.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag?.ToString() == "email" ? "email" : "name";
+            ResultSettings.AccountLabelMode = (LabelModeCombo.SelectedItem as ComboBoxItem)?.Tag?.ToString() == "email" ? "email" : "name";
             ResultSettings.Tabs = _tabs.ToList();
             DialogResult = true;
             Close();

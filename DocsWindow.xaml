@@ -45,6 +45,18 @@
         <TextBlock Style="{StaticResource H}" Text="Broadcast: one prompt, many AIs" />
         <TextBlock Style="{StaticResource P}" Text="In the bar at the bottom, tick the AIs you want, type your prompt and click 📡 Broadcast (or press Ctrl+Enter). Tabs that are not open yet are opened first. Hide the bar with the ▾ button or Ctrl+B to give the chat more height; bring it back with Ctrl+B or the ☰ menu. You can also turn it off in Settings > General." />
 
+        <TextBlock Style="{StaticResource H}" Text="Prompt Library" />
+        <TextBlock Style="{StaticResource P}" Text="Save prompts you use often (☰ menu > Prompt Library, or the 📚 button in the Broadcast bar). Group them by category, then insert one into the Broadcast box or broadcast it straight away. Write {{last_reply}} anywhere in a prompt and it is replaced with the last reply of the AI chosen in 'Sync from'." />
+
+        <TextBlock Style="{StaticResource H}" Text="Sync &amp; Broadcast History" />
+        <TextBlock Style="{StaticResource P}" Text="Every sync and broadcast is saved on this PC (the last 500). Open it from the ☰ menu to search, copy a message, or re-send it to the same AIs." />
+
+        <TextBlock Style="{StaticResource H}" Text="Per-tab actions" />
+        <TextBlock Style="{StaticResource P}" Text="Right-click a tab for Reload, Open DevTools, Clear session / cookies (log out so you can sign in with another account) and Hide tab. The same actions are in Settings > AI Tabs &amp; Accounts, together with Duplicate account and Export / Import of your tab list (a JSON backup without logins or passwords)." />
+
+        <TextBlock Style="{StaticResource H}" Text="Fixing an AI that stopped working" />
+        <TextBlock Style="{StaticResource P}" Text="AI websites change their pages. In Settings > AI Tabs &amp; Accounts, select the tab and enter new CSS selectors for the chat input box, the send button and the AI reply (use Open DevTools to find them). ↺ Reset puts the built-in selectors back. You can also add any other AI website with + Add AI Tab and set its selectors there." />
+
         <TextBlock Style="{StaticResource H}" Text="Split view, sleep and tray" />
         <TextBlock Style="{StaticResource P}" Text="◫ shows two AIs side by side. 💤 unloads the active tab to free memory; switch back to wake it. Settings > General controls whether closing the window hides OmniAI Hub to the notification tray." />
 

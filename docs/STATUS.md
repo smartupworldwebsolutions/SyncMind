@@ -1,4 +1,4 @@
-# OmniAI Hub — STATUS (updated 2026-11-23, after UI Part 1)
+# OmniAI Hub — STATUS (updated 2026-11-23, after Part 2)
 
 ## What exists
 Installed Windows desktop app (WPF, .NET 10, WebView2, ONNX). Repo: smartupworldwebsolutions/omniaihub (private, main). See BLUEPRINT.md.
@@ -11,7 +11,7 @@ Installed Windows desktop app (WPF, .NET 10, WebView2, ONNX). Repo: smartupworld
 - 2026-11-23 UI Phase A: shared dark theme (no washed-out hover), pill tabs with colour dot/account badge/x (hides tab), two-section bottom bar (Broadcast with tick pills vs Sync) with plain labels, tooltips and live hints, smart From/To lists ((Current), no self-sync), Account name/email per tab with name-or-email display setting. Builds 0 errors 0 warnings. NOT yet seen running on Windows (XAML styles are only compile-checked).
 
 - 2026-11-23 UI Part 1: Sync back in the top bar, slim one-row Broadcast bar (hide with ▾ / Ctrl+B / Settings), ☰ menu + icon-only ⚙, About and Documentation windows, shortcuts (Ctrl+B/T/Shift+S/1..9/Tab, also while a web page has focus). Builds 0 errors 0 warnings; not yet seen running on Windows.
-- STILL TO DO (Part 2, Opus): custom selector overrides per AI, per-tab Clear session / DevTools / Export-Import profiles, Prompt Library, Sync & Broadcast History. Before Store: selector overrides + tab actions; Library/History after v1.0.
+- 2026-11-23 Part 2: editable selectors per tab (+ Reset, custom reply selector really used by Sync), tab name/URL/dot colour editing, Clear session, DevTools (Settings + tab right-click menu), Export/Import JSON, Prompt Library ({{last_reply}}), Sync & Broadcast History (500, search, copy, re-send). Builds 0/0; NOT yet run on Windows.
 
 ## Next (in order)
 0. User: git pull, dotnet run, look at the new UI; report anything ugly/broken (screenshot). Then Phase B (manager upgrade: custom selectors, per-tab clear session/devtools, JSON export/import; bug audit) and Phase C (prompt library, history, shortcuts) after the Store release.

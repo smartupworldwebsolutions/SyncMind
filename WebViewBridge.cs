@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.Web.WebView2.Wpf;
@@ -7,7 +7,7 @@ namespace OmniAIHub
 {
     public static class WebViewBridge
     {
-        public static async Task<string> ExtractTranscriptAsync(WebView2? view, string providerType, string displayName, bool lastReplyOnly, int maxChars = 14000)
+        public static async Task<string> ExtractTranscriptAsync(WebView2? view, string providerType, string displayName, bool lastReplyOnly, int maxChars = 14000, string? replySelector = null)
         {
             if (view?.CoreWebView2 == null)
                 return "";
@@ -15,6 +15,7 @@ namespace OmniAIHub
             string typeJson = JsonSerializer.Serialize((providerType ?? "custom").ToLowerInvariant());
             string nameJson = JsonSerializer.Serialize(string.IsNullOrWhiteSpace(displayName) ? "AI" : displayName);
             string modeFlag = lastReplyOnly ? "true" : "false";
+            string customSelJson = JsonSerializer.Serialize(replySelector ?? "");
 
             string script = $$"""
 (() => {
@@ -23,6 +24,7 @@ namespace OmniAIHub
     const aiName = {{nameJson}};
     const lastOnly = {{modeFlag}};
     const maxChars = {{maxChars}};
+    const customSel = {{customSelJson}};
 
     const clean = (s) => (s || '')
       .replace(/Skip to content/gi, '')
@@ -37,7 +39,19 @@ namespace OmniAIHub
     const isMeaningful = (txt) => txt && txt.length >= 2 && !/^\[Synced( Chat)? from [^\]]+\]$/i.test(txt);
     const turns = [];
 
-    if (provider === 'chatgpt') {
+    // User-set reply selector (Settings > AI Tabs): every match is treated as an AI reply.
+    if (customSel) {
+      try {
+        for (const el of Array.from(document.querySelectorAll(customSel)).slice(-10)) {
+          const txt = clean(el.innerText);
+          if (isMeaningful(txt)) turns.push({ role: aiName, txt, isAi: true });
+        }
+      } catch (selErr) { }
+    }
+
+    if (turns.length > 0) {
+      // custom selector already found the replies
+    } else if (provider === 'chatgpt') {
       const roleNodes = document.querySelectorAll('[data-message-author-role]');
       for (const el of Array.from(roleNodes).slice(-10)) {
         const r = (el.getAttribute('data-message-author-role') || '').toLowerCase();

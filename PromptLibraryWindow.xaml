@@ -1,0 +1,72 @@
+<Window x:Class="OmniAIHub.PromptLibraryWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Prompt Library" Width="900" Height="600" MinWidth="700" MinHeight="420"
+        WindowStartupLocation="CenterOwner" Background="#0F1117" Foreground="#F3F4F6">
+  <Grid Margin="16">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="300" />
+      <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <!-- Left: search, category, list -->
+    <DockPanel Grid.Column="0" Margin="0,0,14,0">
+      <TextBlock DockPanel.Dock="Top" Text="Saved prompts" FontSize="16" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,0,0,8" />
+      <Grid DockPanel.Dock="Top" Margin="0,0,0,6">
+        <TextBox x:Name="SearchBox" AutomationProperties.Name="Search prompts" Background="#161925" Foreground="#FFFFFF" CaretBrush="#A5B4FC" BorderBrush="#2E3448" Padding="6,5" TextChanged="Filter_Changed" />
+        <TextBlock x:Name="SearchHint" Text="Search…" Foreground="#6B7280" IsHitTestVisible="False" Margin="9,0,0,0" VerticalAlignment="Center" />
+      </Grid>
+      <ComboBox x:Name="CategoryFilter" DockPanel.Dock="Top" AutomationProperties.Name="Filter by category" Margin="0,0,0,8" SelectionChanged="Filter_Changed" />
+      <Button DockPanel.Dock="Bottom" Content="＋ New prompt" AutomationProperties.Name="New prompt" Style="{StaticResource DarkButton}" Margin="0,8,0,0" Click="New_Click" />
+      <ListBox x:Name="PromptList" AutomationProperties.Name="Saved prompts" Background="#161925" BorderBrush="#262B3D" SelectionChanged="PromptList_SelectionChanged">
+        <ListBox.ItemTemplate>
+          <DataTemplate>
+            <StackPanel Margin="6,4">
+              <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="#FFFFFF" />
+              <TextBlock Text="{Binding Category}" Foreground="#9CA3AF" FontSize="11" />
+            </StackPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </DockPanel>
+
+    <!-- Right: editor -->
+    <DockPanel Grid.Column="1">
+      <Grid DockPanel.Dock="Top">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="200" />
+        </Grid.ColumnDefinitions>
+        <StackPanel Margin="0,0,8,0">
+          <TextBlock Text="Title" Foreground="#A5B4FC" FontSize="12" Margin="0,0,0,4" />
+          <TextBox x:Name="TitleBox" AutomationProperties.Name="Prompt title" Background="#161925" Foreground="#FFFFFF" CaretBrush="#A5B4FC" BorderBrush="#2E3448" Padding="6,5" />
+        </StackPanel>
+        <StackPanel Grid.Column="1">
+          <TextBlock Text="Category" Foreground="#A5B4FC" FontSize="12" Margin="0,0,0,4" />
+          <TextBox x:Name="CategoryBox" AutomationProperties.Name="Prompt category" Background="#161925" Foreground="#FFFFFF" CaretBrush="#A5B4FC" BorderBrush="#2E3448" Padding="6,5" />
+        </StackPanel>
+      </Grid>
+      <TextBlock DockPanel.Dock="Top" Text="Prompt text   ({{last_reply}} is replaced with the last reply of the 'Sync from' AI)" Foreground="#A5B4FC" FontSize="12" Margin="0,10,0,4" />
+      <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
+        <Button Content="💾 Save" AutomationProperties.Name="Save prompt" Style="{StaticResource DarkButton}" Margin="0,0,6,0" Click="Save_Click" />
+        <Button Content="🗑 Delete" AutomationProperties.Name="Delete prompt" Style="{StaticResource DarkButton}" Margin="0,0,6,0" Click="Delete_Click" />
+        <Button Content="{}{{last_reply}}" AutomationProperties.Name="Insert last reply placeholder" ToolTip="Insert the {{last_reply}} placeholder at the cursor" Style="{StaticResource DarkButton}" Click="Placeholder_Click" />
+      </StackPanel>
+      <TextBox x:Name="PromptTextBox" AutomationProperties.Name="Prompt text" Background="#161925" Foreground="#FFFFFF" CaretBrush="#A5B4FC" BorderBrush="#2E3448" Padding="8" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" />
+    </DockPanel>
+
+    <!-- Bottom actions -->
+    <DockPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,14,0,0">
+      <TextBlock x:Name="InfoText" Foreground="#9CA3AF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button Content="Close" AutomationProperties.Name="Close" Style="{StaticResource DarkButton}" IsCancel="True" Width="80" Margin="0,0,8,0" Click="Close_Click" />
+        <Button Content="✎ Insert into Broadcast box" AutomationProperties.Name="Insert into broadcast box" ToolTip="Put this prompt in the bottom box so you can edit it first" Style="{StaticResource DarkButton}" Margin="0,0,8,0" Click="Insert_Click" />
+        <Button Content="📡 Broadcast now" AutomationProperties.Name="Broadcast now" ToolTip="Send this prompt now to the AIs ticked in the Broadcast bar" Style="{StaticResource AccentButton}" Click="Broadcast_Click" />
+      </StackPanel>
+    </DockPanel>
+  </Grid>
+</Window>
