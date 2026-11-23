@@ -85,6 +85,7 @@
           <ComboBox x:Name="SyncModeCombo" AutomationProperties.Name="What to copy" Width="104" MinHeight="0" Height="28" VerticalAlignment="Center" SelectedIndex="0" Margin="6,0,0,0" ToolTip="What to copy: the last reply, the last 8 messages, or only the last code block / file (raw text). Images and files are never copied." SelectionChanged="SyncSelection_Changed">
             <ComboBoxItem Content="Last reply" Tag="last" />
             <ComboBoxItem Content="Recent 8 msgs" Tag="context" />
+            <ComboBoxItem Content="Page / selection" Tag="page" ToolTip="For any website tab (e.g. Google): copies the text you highlighted, or the page's main text" />
             <ComboBoxItem Content="Code / file" Tag="code" ToolTip="Copies only the last code block or file/canvas panel, as raw text without buttons" />
           </ComboBox>
           <ComboBox x:Name="WrapperCombo" AutomationProperties.Name="Sync wrapper" Width="136" MinHeight="0" Height="28" VerticalAlignment="Center" Margin="6,0,6,0" ToolTip="Add an instruction around the copied reply, for example Fact-Check &amp; Critique. Add your own: save a prompt in the Prompt Library with the category Wrapper." SelectionChanged="WrapperCombo_Changed" />
@@ -130,17 +131,19 @@
       </DockPanel>
     </Border>
     <!-- Developer bar: status on the left, website in the middle, credit on the right -->
-    <Grid x:Name="DevBar" Grid.Row="4" Margin="10,0,10,0" Height="28">
+    <Border x:Name="DevBarBorder" Grid.Row="4" Margin="0,6,0,0" Background="{DynamicResource PanelDeepBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="14,6">
+    <Grid x:Name="DevBar">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
-      <TextBlock x:Name="StatusText" Grid.Column="0" Text="OmniAI Hub - Loading workspace..." FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource AccentSoftBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
-      <TextBlock x:Name="DevSite" Grid.Column="1" Text="smartupworld.com" FontSize="11" VerticalAlignment="Center" Margin="12,0" Foreground="{DynamicResource AccentTextBrush}" Cursor="Hand" ToolTip="Open smartupworld.com" MouseLeftButtonUp="DevCredit_Click" />
-      <TextBlock x:Name="DevCredit" Grid.Column="2" FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="#9CA3AF" Cursor="Hand" ToolTip="Open smartupworld.com" MouseLeftButtonUp="DevCredit_Click">
-        <Run Text="Developed By " /><Run Text="Smartupworld" Foreground="{DynamicResource AccentTextBrush}" FontWeight="SemiBold" />
+      <TextBlock x:Name="StatusText" Grid.Column="0" Text="OmniAI Hub - Loading workspace..." FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource AccentSoftBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+      <TextBlock x:Name="DevSite" Grid.Column="1" Text="smartupworld.com" FontSize="12" VerticalAlignment="Center" Margin="12,0" Foreground="{DynamicResource AccentTextBrush}" Cursor="Hand" ToolTip="Open smartupworld.com" MouseLeftButtonUp="DevCredit_Click" />
+      <TextBlock x:Name="DevCredit" Grid.Column="2" FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="#CBD0DD" Cursor="Hand" ToolTip="Open smartupworld.com" MouseLeftButtonUp="DevCredit_Click">
+        <Run Text="Developed By " Foreground="#CBD0DD" /><Run Text="Smartupworld" Foreground="{DynamicResource AccentTextBrush}" FontWeight="SemiBold" />
       </TextBlock>
     </Grid>
+    </Border>
   </Grid>
 </Window>

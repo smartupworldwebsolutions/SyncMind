@@ -184,6 +184,32 @@ namespace OmniAIHub
             return JsonSerializer.Deserialize<string>(raw) ?? "";
         }
 
+        /// <summary>Text the user highlighted on the page, or the page's main text (title + address first). Works on any website tab.</summary>
+        public static async Task<string> ExtractPageAsync(WebView2? view, int maxChars = 14000)
+        {
+            if (view?.CoreWebView2 == null) return "";
+            string script = $$"""
+(() => {
+  try {
+    const sel = (window.getSelection ? window.getSelection().toString() : '').trim();
+    let body = sel;
+    if (!body) {
+      const main = document.querySelector('main, article, [role="main"]') || document.body;
+      const c = main.cloneNode(true);
+      c.querySelectorAll('script, style, nav, aside, header, footer, form, button, svg, iframe, [role="navigation"], [aria-hidden="true"]').forEach(n => n.remove());
+      body = (c.innerText || '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
+    }
+    if (!body) return '';
+    const head = (document.title || '') + '\n' + location.href + '\n\n' + (sel ? '[Selected text]\n' : '');
+    return (head + body).slice(0, {{maxChars}});
+  } catch (e) { return ''; }
+})();
+""";
+            string raw = await view.CoreWebView2.ExecuteScriptAsync(script);
+            if (string.IsNullOrWhiteSpace(raw) || raw == "null") return "";
+            return JsonSerializer.Deserialize<string>(raw) ?? "";
+        }
+
         /// <summary>True if the visible chat shows pictures or file cards (these are NOT copied by Sync).</summary>
         public static async Task<bool> HasFilesOrImagesAsync(WebView2? view)
         {

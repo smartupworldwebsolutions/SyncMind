@@ -618,7 +618,7 @@ namespace OmniAIHub
             foreach (var c in new System.Windows.Controls.ComboBox[] { SourceProviderCombo, TargetProviderCombo, SyncModeCombo, WrapperCombo })
                 { c.MinHeight = 0; c.Height = h; }
             RightHalf.ItemHeight = h + 2;
-            DevBar.Height = compact ? 14 : 16;
+            DevBarBorder.Padding = compact ? new Thickness(12, 3, 12, 3) : new Thickness(14, 6, 14, 6);
             TopBar.Padding = compact ? new Thickness(5, 3, 5, 3) : new Thickness(6, 4, 6, 4);
             TitleBar.Height = compact ? 28 : 32;
             foreach (var item in ProviderTabs.Items.OfType<TabItem>()) item.Height = h;
@@ -854,6 +854,24 @@ namespace OmniAIHub
             try
             {
                 await view.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(ShortcutScript);
+                view.CoreWebView2.NewWindowRequested += (_, a) =>
+                {
+                    try
+                    {
+                        var uri = new Uri(a.Uri);
+                        if (uri.Scheme != "http" && uri.Scheme != "https") return;
+                        string host = uri.Host.ToLowerInvariant();
+                        // Sign-in popups must stay inside the app (they hand the login back to the tab).
+                        string[] signIn = { "accounts.google.", "login.microsoftonline.", "login.live.", "appleid.apple.", "auth0.com", "okta.com", "github.com" };
+                        if (signIn.Any(h => host.Contains(h))) return;
+                        a.Handled = true;
+                        string cur = "";
+                        try { cur = new Uri(view.CoreWebView2.Source).Host.ToLowerInvariant(); } catch { }
+                        if (cur != "" && host == cur) view.CoreWebView2.Navigate(a.Uri);   // same site: stay in this tab
+                        else AppLinks.Open(a.Uri);                                          // other sites: your normal browser (already logged in)
+                    }
+                    catch { }
+                };
                 view.CoreWebView2.WebMessageReceived += (_, a) =>
                 {
                     string? msg = null;
@@ -923,7 +941,7 @@ namespace OmniAIHub
             string? dstTag = SelectedTag(TargetProviderCombo);
             var dst = _settings.Tabs.FirstOrDefault(t => t.Id == dstTag);
             string modeTag = SelectedTag(SyncModeCombo) ?? "last";
-            string what = modeTag == "code" ? "last code block / file" : modeTag == "last" ? "last reply" : "last 8 messages";
+            string what = modeTag == "code" ? "last code block / file" : modeTag == "page" ? "selected text or page text" : modeTag == "last" ? "last reply" : "last 8 messages";
             if (src == null)
                 SyncNowButton.ToolTip = "Pick which AI to copy from.";
             else if (dstTag == "all")
@@ -1177,7 +1195,7 @@ namespace OmniAIHub
             var t = Math.Abs(s - 1.0) < 0.001 ? null : new System.Windows.Media.ScaleTransform(s, s);
             TopBarGrid.LayoutTransform = (System.Windows.Media.Transform?)t ?? System.Windows.Media.Transform.Identity;
             if (BroadcastBar.Child is FrameworkElement bc) bc.LayoutTransform = (System.Windows.Media.Transform?)t ?? System.Windows.Media.Transform.Identity;
-            DevBar.LayoutTransform = (System.Windows.Media.Transform?)t ?? System.Windows.Media.Transform.Identity;
+            DevBarBorder.LayoutTransform = (System.Windows.Media.Transform?)t ?? System.Windows.Media.Transform.Identity;
             ApplyResponsiveLayout();
         }
 
@@ -1307,6 +1325,7 @@ namespace OmniAIHub
             string? dstChoice = SelectedTag(TargetProviderCombo);
             string modeTag = SelectedTag(SyncModeCombo) ?? "last";
             bool codeMode = modeTag == "code";
+            bool pageMode = modeTag == "page";
             bool lastReplyOnly = modeTag != "context";
 
             var srcProfile = _settings.Tabs.FirstOrDefault(t => t.Id == srcId);
@@ -1332,13 +1351,16 @@ namespace OmniAIHub
             SyncSay($"Reading from {srcName}...");
             string transcript = codeMode
                 ? await WebViewBridge.ExtractLastBlockAsync(srcView, _settings.MaxSyncChars)
+                : pageMode
+                ? await WebViewBridge.ExtractPageAsync(srcView, _settings.MaxSyncChars)
                 : await WebViewBridge.ExtractTranscriptAsync(
                     srcView, srcProfile.ProviderType, srcProfile.Name, lastReplyOnly, _settings.MaxSyncChars,
                     DefaultProviders.ReplySelectorIsCustom(srcProfile) ? srcProfile.LastMessageSelector : null);
 
             if (string.IsNullOrWhiteSpace(transcript))
             {
-                SyncSay(codeMode ? $"No code block or file found in {srcName}. Use 'Last reply' instead."
+                SyncSay(pageMode ? $"No text found on the {srcName} page."
+                                 : codeMode ? $"No code block or file found in {srcName}. Use 'Last reply' instead."
                                  : $"No messages found in {srcName} tab yet.");
                 return;
             }

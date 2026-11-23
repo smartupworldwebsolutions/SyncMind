@@ -23,6 +23,8 @@ Open items: user has NOT yet run commit 838e929+ (Stage 2: fast start, Synthesiz
 
 - 2026-11-24 Releases: pushing a tag like v1.0.0 (`git tag v1.0.0 && git push origin v1.0.0`) now makes the workflow build everything and publish a GitHub Release with the installer .exe, Store .msix and WACK report. Manual "Run workflow" still works (artifacts only). Not yet tested end-to-end.
 
+- 2026-11-24 (later 2) Added: links that open a new window now go to the user's default browser (same-site links stay in the tab; Google/Microsoft/Apple/Auth0/Okta/GitHub sign-in popups stay in-app) via NewWindowRequested in InstallShortcutBridgeAsync; status bar (DevBarBorder) now has panel background, top line, padding, 12 px lighter text; new Sync mode "Page / selection" (WebViewBridge.ExtractPageAsync) so any website tab (e.g. Google) can feed an AI. User installed v1.0.0 installer on pain and it works. Next: Partner Center name + identity values -> Store MSIX; publish website pages (needs user yes); screenshots.
+
 ## What exists
 Installed Windows desktop app (WPF, .NET 10, WebView2, ONNX). Repo: smartupworldwebsolutions/omniaihub (private, main). See BLUEPRINT.md.
 
