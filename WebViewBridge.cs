@@ -179,8 +179,15 @@ namespace OmniAIHub
 })();
 """;
 
-            string injectRaw = await view.CoreWebView2.ExecuteScriptAsync(injectScript);
-            string injectRes = DecodeResult(injectRaw);
+            string injectRes = "INPUT_NOT_FOUND";
+            for (int attempt = 0; attempt < 6; attempt++)
+            {
+                string injectRaw = await view.CoreWebView2.ExecuteScriptAsync(injectScript);
+                injectRes = DecodeResult(injectRaw);
+                if (injectRes.StartsWith("INJECTED_", StringComparison.OrdinalIgnoreCase))
+                    break;
+                await Task.Delay(450);
+            }
             if (!injectRes.StartsWith("INJECTED_", StringComparison.OrdinalIgnoreCase))
                 return $"{displayName}: {injectRes}";
 

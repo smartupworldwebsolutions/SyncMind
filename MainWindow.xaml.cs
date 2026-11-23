@@ -228,7 +228,18 @@ namespace OmniAIHub
 
                 string url = !string.IsNullOrWhiteSpace(profile.LastUrl) ? profile.LastUrl : profile.Url;
                 if (!string.IsNullOrWhiteSpace(url))
+                {
+                    var navTcs = new TaskCompletionSource<bool>();
+                    void OnNavDone(object? s, CoreWebView2NavigationCompletedEventArgs args)
+                    {
+                        view.CoreWebView2.NavigationCompleted -= OnNavDone;
+                        navTcs.TrySetResult(args.IsSuccess);
+                    }
+                    view.CoreWebView2.NavigationCompleted += OnNavDone;
                     view.CoreWebView2.Navigate(url);
+                    await Task.WhenAny(navTcs.Task, Task.Delay(5000));
+                    await Task.Delay(700);
+                }
             }
             catch (Exception ex)
             {
