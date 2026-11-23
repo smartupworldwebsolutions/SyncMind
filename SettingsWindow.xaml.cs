@@ -73,6 +73,7 @@ namespace OmniAIHub
             _tabs = new ObservableCollection<AiTabProfile>(current.Tabs.Select(t => t.Clone()));
 
             TabsListBox.ItemsSource = _tabs;
+            TabsOrderList.ItemsSource = _tabs;
             MinimizeToTrayBox.IsChecked = ResultSettings.MinimizeToTray;
             HideOnCloseBox.IsChecked = ResultSettings.HideOnClose;
             ShowBroadcastBarBox.IsChecked = ResultSettings.ShowBroadcastBar;
@@ -104,6 +105,7 @@ namespace OmniAIHub
         {
             GeneralPanel.Visibility = panel == GeneralPanel ? Visibility.Visible : Visibility.Collapsed;
             ProvidersPanel.Visibility = panel == ProvidersPanel ? Visibility.Visible : Visibility.Collapsed;
+            TabsPanel.Visibility = panel == TabsPanel ? Visibility.Visible : Visibility.Collapsed;
             SyncPanel.Visibility = panel == SyncPanel ? Visibility.Visible : Visibility.Collapsed;
             DesignPanel.Visibility = panel == DesignPanel ? Visibility.Visible : Visibility.Collapsed;
             if (panel == DesignPanel) BuildDotColours();
@@ -111,16 +113,18 @@ namespace OmniAIHub
 
         private void NavGeneral_Click(object sender, RoutedEventArgs e) => ShowPanel(GeneralPanel);
         private void NavProviders_Click(object sender, RoutedEventArgs e) => ShowPanel(ProvidersPanel);
+        private void NavTabs_Click(object sender, RoutedEventArgs e) => ShowPanel(TabsPanel);
         private void NavDesign_Click(object sender, RoutedEventArgs e) => ShowPanel(DesignPanel);
         private void NavSync_Click(object sender, RoutedEventArgs e) => ShowPanel(SyncPanel);
 
-        private void Info(string text) => ProvidersInfo.Text = text;
+        private void Info(string text) { ProvidersInfo.Text = text; TabsInfo.Text = text; }
 
         // ---------- Selected tab details ----------
         private void ShowDetails(AiTabProfile? t)
         {
             _loadingDetails = true;
             DetailsGrid.IsEnabled = t != null;
+            TabLookGrid.IsEnabled = t != null;
             NameBox.Text = t?.Name ?? "";
             UrlBox.Text = t?.Url ?? "";
             AccountNameBox.Text = t?.AccountName ?? "";
@@ -171,6 +175,13 @@ namespace OmniAIHub
         }
 
         // ---------- List buttons ----------
+        private void ShowAllTabs_Click(object sender, RoutedEventArgs e)
+        {
+            foreach (var t in _tabs) t.Enabled = true;
+            TabsOrderList.Items.Refresh();
+            Info("All accounts will show as tabs.");
+        }
+
         private void MoveUp_Click(object sender, RoutedEventArgs e)
         {
             int idx = TabsListBox.SelectedIndex;
@@ -201,8 +212,8 @@ namespace OmniAIHub
         {
             if (TabsListBox.SelectedItem is not AiTabProfile item) return;
             if (_tabs.Count <= 1) { Info("At least one AI tab must stay."); return; }
-            if (System.Windows.MessageBox.Show(this, $"Remove the {item.Name} tab? (Untick it instead if you only want to hide it.)",
-                    "Remove tab", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            if (System.Windows.MessageBox.Show(this, $"Remove the {item.Name} account {item.AccountName} from OmniAI Hub?\n\nTo only hide its tab, untick it in Tabs instead - the account and its login stay.",
+                    "Remove account", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
             _tabs.Remove(item);
         }
 

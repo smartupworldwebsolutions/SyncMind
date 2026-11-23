@@ -17,7 +17,8 @@
       <StackPanel>
         <TextBlock Text="Settings" FontSize="20" FontWeight="Bold" Foreground="#FFFFFF" Margin="12,0,0,16" />
         <Button x:Name="NavGeneral" AutomationProperties.Name="General and tray settings" Content="⚙  General &amp; Tray" Style="{StaticResource NavButton}" Click="NavGeneral_Click" />
-        <Button x:Name="NavProviders" AutomationProperties.Name="AI tabs and accounts" Content="🤖  AI Tabs &amp; Accounts" Style="{StaticResource NavButton}" Click="NavProviders_Click" />
+        <Button x:Name="NavProviders" AutomationProperties.Name="AI accounts" Content="🔑  AI Accounts" Style="{StaticResource NavButton}" Click="NavProviders_Click" />
+        <Button x:Name="NavTabs" AutomationProperties.Name="Tabs settings" Content="🗂  Tabs" Style="{StaticResource NavButton}" Click="NavTabs_Click" />
         <Button x:Name="NavDesign" AutomationProperties.Name="Design and layout" Content="🎨  Design" Style="{StaticResource NavButton}" Click="NavDesign_Click" />
         <Button x:Name="NavSync" AutomationProperties.Name="Sync engine settings" Content="⚡  Sync Engine" Style="{StaticResource NavButton}" Click="NavSync_Click" />
       </StackPanel>
@@ -78,33 +79,31 @@
         </StackPanel>
       </ScrollViewer>
 
-      <!-- Page 2: AI Tabs & Accounts -->
+      <!-- Page 2: AI Accounts (the logins) -->
       <ScrollViewer x:Name="ProvidersPanel" Grid.Row="0" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="0,0,10,0">
-          <DockPanel Margin="0,0,0,10">
+          <DockPanel Margin="0,0,0,4">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-              <Button Content="⬆ Export…" AutomationProperties.Name="Export AI tabs to a file" ToolTip="Save all AI tabs, account labels and selectors to a JSON backup file (no passwords or logins are included)" Style="{StaticResource DarkBtn}" Margin="0,0,6,0" Click="Export_Click" />
-              <Button Content="⬇ Import…" AutomationProperties.Name="Import AI tabs from a file" ToolTip="Load AI tabs from a JSON backup file (tabs with the same id are replaced)" Style="{StaticResource DarkBtn}" Click="Import_Click" />
+              <Button Content="⬆ Export…" AutomationProperties.Name="Export AI accounts to a file" ToolTip="Save all AI accounts, tab order and selectors to a JSON backup file (no passwords or logins are included)" Style="{StaticResource DarkBtn}" Margin="0,0,6,0" Click="Export_Click" />
+              <Button Content="⬇ Import…" AutomationProperties.Name="Import AI accounts from a file" ToolTip="Load AI accounts from a JSON backup file (accounts with the same id are replaced)" Style="{StaticResource DarkBtn}" Click="Import_Click" />
             </StackPanel>
-            <TextBlock Text="AI Tabs &amp; Accounts" FontSize="18" FontWeight="SemiBold" Foreground="#FFFFFF" VerticalAlignment="Center" />
+            <TextBlock Text="AI Accounts" FontSize="18" FontWeight="SemiBold" Foreground="#FFFFFF" VerticalAlignment="Center" />
           </DockPanel>
+          <TextBlock Foreground="#9CA3AF" TextWrapping="Wrap" Margin="0,0,0,10" Text="Each account is one AI login with its own separate sign-in. Add or remove AIs and accounts here. A new account gets a tab automatically; which tabs show, and their order, is set in Tabs." />
 
           <WrapPanel Margin="0,0,0,8">
             <Button Content="＋ Add AI…" AutomationProperties.Name="Add an AI" ToolTip="Pick from a big list of AIs, or add any website" Style="{StaticResource AccentBtn}" Margin="0,0,8,6" Click="AddAi_Click" />
-            <Button Content="↑ Up" Style="{StaticResource DarkBtn}" Margin="0,0,6,6" Click="MoveUp_Click" />
-            <Button Content="↓ Down" Style="{StaticResource DarkBtn}" Margin="0,0,6,6" Click="MoveDown_Click" />
             <Button Content="⧉ Add another account" ToolTip="Add another login of the selected AI, with its own separate session" Style="{StaticResource DarkBtn}" Margin="0,0,6,6" Click="DuplicateAccount_Click" />
-            <Button Content="🗑 Remove" Style="{StaticResource DarkBtn}" Margin="0,0,14,6" Click="RemoveTab_Click" />
-            <Button Content="🧹 Log out" ToolTip="Clear session: delete this tab's cookies and site data so you can sign in with another account" Style="{StaticResource DarkBtn}" Margin="0,0,6,6" Click="ClearSession_Click" />
-            <Button Content="Clear cache" ToolTip="Delete only this tab's cached files (frees space, fixes odd loading). You stay logged in." Style="{StaticResource DarkBtn}" Margin="0,0,6,6" Click="ClearCache_Click" />
-            <Button Content="🛠 DevTools" ToolTip="Open the browser developer tools for this tab, to find new selectors" Style="{StaticResource DarkBtn}" Margin="0,0,0,6" Click="DevTools_Click" />
+            <Button Content="🗑 Remove account" ToolTip="Delete this AI account from OmniAI Hub (to only hide its tab, use Tabs)" Style="{StaticResource DarkBtn}" Margin="0,0,14,6" Click="RemoveTab_Click" />
+            <Button Content="🧹 Log out" ToolTip="Clear session: delete this account's cookies and site data so you can sign in with another account" Style="{StaticResource DarkBtn}" Margin="0,0,6,6" Click="ClearSession_Click" />
+            <Button Content="Clear cache" ToolTip="Delete only this account's cached files (frees space, fixes odd loading). You stay logged in." Style="{StaticResource DarkBtn}" Margin="0,0,6,6" Click="ClearCache_Click" />
+            <Button Content="🛠 DevTools" ToolTip="Open the browser developer tools for this account's page, to find new selectors" Style="{StaticResource DarkBtn}" Margin="0,0,0,6" Click="DevTools_Click" />
           </WrapPanel>
 
-          <ListBox x:Name="TabsListBox" AutomationProperties.Name="Configured AI tabs" SelectionChanged="TabsListBox_SelectionChanged" Height="190" Background="{DynamicResource PanelBrush}" Foreground="#F3F4F6" BorderBrush="{DynamicResource LineBrush}">
+          <ListBox x:Name="TabsListBox" AutomationProperties.Name="AI accounts" IsSynchronizedWithCurrentItem="True" SelectionChanged="TabsListBox_SelectionChanged" Height="190" Background="{DynamicResource PanelBrush}" Foreground="#F3F4F6" BorderBrush="{DynamicResource LineBrush}">
             <ListBox.ItemTemplate>
               <DataTemplate>
                 <StackPanel Orientation="Horizontal" Margin="4">
-                  <CheckBox IsChecked="{Binding Enabled}" ToolTip="Show this tab" Margin="0,0,8,0" VerticalAlignment="Center" />
                   <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="#FFFFFF" Margin="0,0,8,0" VerticalAlignment="Center" />
                   <TextBlock Text="{Binding AccountName}" Foreground="{DynamicResource AccentSoftBrush}" FontSize="12" Margin="0,0,8,0" VerticalAlignment="Center" />
                   <TextBlock Text="{Binding Url}" Foreground="#9CA3AF" FontSize="11" VerticalAlignment="Center" />
@@ -114,7 +113,6 @@
           </ListBox>
           <TextBlock x:Name="ProvidersInfo" Foreground="{DynamicResource AccentTextBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0" MinHeight="16" />
 
-          <!-- Selected tab details -->
           <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,8,0,0">
             <Grid x:Name="DetailsGrid">
               <Grid.ColumnDefinitions>
@@ -126,42 +124,29 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
               </Grid.RowDefinitions>
-              <TextBlock Grid.ColumnSpan="2" Text="Selected tab" FontWeight="SemiBold" Foreground="#FFFFFF" Margin="0,0,0,8" />
+              <TextBlock Grid.ColumnSpan="2" Text="Selected account" FontWeight="SemiBold" Foreground="#FFFFFF" Margin="0,0,0,8" />
               <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,8,8">
-                <TextBlock Text="Tab name" Foreground="{DynamicResource AccentTextBrush}" FontSize="12" Margin="0,0,0,3" />
-                <TextBox x:Name="NameBox" AutomationProperties.Name="Tab name"  Background="{DynamicResource BgBrush}" Foreground="#FFFFFF" CaretBrush="{DynamicResource AccentTextBrush}" BorderBrush="{DynamicResource Line2Brush}" Padding="6,5" TextChanged="Detail_Changed" />
+                <TextBlock Text="Account / tab name" Foreground="{DynamicResource AccentTextBrush}" FontSize="12" Margin="0,0,0,3" />
+                <TextBox x:Name="NameBox" AutomationProperties.Name="Name"  Background="{DynamicResource BgBrush}" Foreground="#FFFFFF" CaretBrush="{DynamicResource AccentTextBrush}" BorderBrush="{DynamicResource Line2Brush}" Padding="6,5" TextChanged="Detail_Changed" />
               </StackPanel>
               <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,0,8">
                 <TextBlock Text="Web address" Foreground="{DynamicResource AccentTextBrush}" FontSize="12" Margin="0,0,0,3" />
                 <TextBox x:Name="UrlBox" AutomationProperties.Name="Web address"  Background="{DynamicResource BgBrush}" Foreground="#FFFFFF" CaretBrush="{DynamicResource AccentTextBrush}" BorderBrush="{DynamicResource Line2Brush}" Padding="6,5" TextChanged="Detail_Changed" />
               </StackPanel>
               <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,8,0">
-                <TextBlock Text="Account name" Foreground="{DynamicResource AccentTextBrush}" FontSize="12" Margin="0,0,0,3" />
-                <TextBox x:Name="AccountNameBox" AutomationProperties.Name="Account name of selected tab" ToolTip="A short label such as Work or Personal. Shown on the tab and in the lists." Background="{DynamicResource BgBrush}" Foreground="#FFFFFF" CaretBrush="{DynamicResource AccentTextBrush}" BorderBrush="{DynamicResource Line2Brush}" Padding="6,5" TextChanged="Detail_Changed" />
+                <TextBlock Text="Account label (e.g. Work)" Foreground="{DynamicResource AccentTextBrush}" FontSize="12" Margin="0,0,0,3" />
+                <TextBox x:Name="AccountNameBox" AutomationProperties.Name="Account label" ToolTip="A short label such as Work or Personal. Shown on the tab and in the lists." Background="{DynamicResource BgBrush}" Foreground="#FFFFFF" CaretBrush="{DynamicResource AccentTextBrush}" BorderBrush="{DynamicResource Line2Brush}" Padding="6,5" TextChanged="Detail_Changed" />
               </StackPanel>
-              <Grid Grid.Row="2" Grid.Column="1">
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="*" />
-                  <ColumnDefinition Width="110" />
-                </Grid.ColumnDefinitions>
-                <StackPanel Margin="0,0,8,0">
-                  <TextBlock Text="Account email (optional)" Foreground="{DynamicResource AccentTextBrush}" FontSize="12" Margin="0,0,0,3" />
-                  <TextBox x:Name="AccountEmailBox" AutomationProperties.Name="Account email of selected tab" ToolTip="The email you use to log in to this AI. Used only as a label." Background="{DynamicResource BgBrush}" Foreground="#FFFFFF" CaretBrush="{DynamicResource AccentTextBrush}" BorderBrush="{DynamicResource Line2Brush}" Padding="6,5" TextChanged="Detail_Changed" />
-                </StackPanel>
-                <StackPanel Grid.Column="1">
-                  <TextBlock Text="Show on tabs" Foreground="{DynamicResource AccentTextBrush}" FontSize="12" Margin="0,0,0,3" />
-                  <ComboBox x:Name="LabelModeCombo" AutomationProperties.Name="Account label style" ToolTip="Show the account name or the email next to each AI (all tabs)">
-                    <ComboBoxItem Content="Name" Tag="name" />
-                    <ComboBoxItem Content="Email" Tag="email" />
-                  </ComboBox>
-                </StackPanel>
-              </Grid>
+              <StackPanel Grid.Row="2" Grid.Column="1">
+                <TextBlock Text="Account email (optional)" Foreground="{DynamicResource AccentTextBrush}" FontSize="12" Margin="0,0,0,3" />
+                <TextBox x:Name="AccountEmailBox" AutomationProperties.Name="Account email" ToolTip="The email you use to log in to this AI. Used only as a label." Background="{DynamicResource BgBrush}" Foreground="#FFFFFF" CaretBrush="{DynamicResource AccentTextBrush}" BorderBrush="{DynamicResource Line2Brush}" Padding="6,5" TextChanged="Detail_Changed" />
+              </StackPanel>
             </Grid>
           </Border>
 
-          <Expander Header="Advanced - page selectors, zoom, custom CSS" Foreground="#E5E7EB" Margin="0,8,0,0">
+          <Expander Header="Advanced - page selectors" Foreground="#E5E7EB" Margin="0,8,0,0">
             <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,6,0,0">
-              <StackPanel x:Name="AdvancedGrid">
+              <StackPanel>
                 <TextBlock Foreground="#9CA3AF" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,6"
                            Text="If an AI website changes and Sync or Broadcast stops working, put new CSS selectors here (find them with DevTools). Separate alternatives with commas." />
                 <Grid>
@@ -185,23 +170,61 @@
                   </StackPanel>
                   <Button Grid.Column="3" Content="↺ Reset" AutomationProperties.Name="Reset selectors to default" ToolTip="Put back the built-in selectors for this AI" Style="{StaticResource DarkBtn}" VerticalAlignment="Bottom" Height="30" Click="ResetSelectors_Click" />
                 </Grid>
-                <Grid Margin="0,10,0,0">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                  </Grid.ColumnDefinitions>
-                  <StackPanel Grid.Column="0" Margin="0,0,8,0">
-                    <TextBlock Text="Page zoom (80-150%)" Foreground="{DynamicResource AccentTextBrush}" FontSize="12" Margin="0,0,0,3" />
-                    <ComboBox x:Name="ZoomCombo" AutomationProperties.Name="Page zoom" Width="110" SelectionChanged="Zoom_Changed" />
-                  </StackPanel>
-                  <StackPanel Grid.Column="1">
-                    <TextBlock Text="Custom CSS for this tab (optional, applied after each page load)" Foreground="{DynamicResource AccentTextBrush}" FontSize="12" Margin="0,0,0,3" />
-                    <TextBox x:Name="CssBox" AutomationProperties.Name="Custom CSS" FontFamily="Consolas" Height="52" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Background="{DynamicResource BgBrush}" Foreground="#FFFFFF" CaretBrush="{DynamicResource AccentTextBrush}" BorderBrush="{DynamicResource Line2Brush}" Padding="6,5" TextChanged="Detail_Changed" />
-                  </StackPanel>
-                </Grid>
               </StackPanel>
             </Border>
           </Expander>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- Page: Tabs (how the accounts show in the top bar) -->
+      <ScrollViewer x:Name="TabsPanel" Grid.Row="0" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="0,0,10,0">
+          <TextBlock Text="Tabs" FontSize="18" FontWeight="SemiBold" Foreground="#FFFFFF" Margin="0,0,0,4" />
+          <TextBlock Foreground="#9CA3AF" TextWrapping="Wrap" Margin="0,0,0,10" Text="Choose which accounts show as tabs in the top bar and in what order. Unticking a tab only hides it - the account and its login stay (remove an account in AI Accounts). You can also hide a tab with its × button and bring it back with Ctrl+Shift+T." />
+          <WrapPanel Margin="0,0,0,8">
+            <Button Content="↑ Move up" Style="{StaticResource DarkBtn}" Margin="0,0,6,6" Click="MoveUp_Click" />
+            <Button Content="↓ Move down" Style="{StaticResource DarkBtn}" Margin="0,0,14,6" Click="MoveDown_Click" />
+            <Button Content="Show all" ToolTip="Show every account as a tab" Style="{StaticResource DarkBtn}" Margin="0,0,6,6" Click="ShowAllTabs_Click" />
+          </WrapPanel>
+          <ListBox x:Name="TabsOrderList" AutomationProperties.Name="Tabs and their order" IsSynchronizedWithCurrentItem="True" Height="260" Background="{DynamicResource PanelBrush}" Foreground="#F3F4F6" BorderBrush="{DynamicResource LineBrush}">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <StackPanel Orientation="Horizontal" Margin="4">
+                  <CheckBox IsChecked="{Binding Enabled}" ToolTip="Show this account as a tab" Margin="0,0,8,0" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="#FFFFFF" Margin="0,0,8,0" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding AccountName}" Foreground="{DynamicResource AccentSoftBrush}" FontSize="12" VerticalAlignment="Center" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+
+          <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,8,0,0">
+            <Grid x:Name="TabLookGrid">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+              </Grid.RowDefinitions>
+              <TextBlock Grid.ColumnSpan="2" Text="Look of the selected tab's page" FontWeight="SemiBold" Foreground="#FFFFFF" Margin="0,0,0,8" />
+              <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,10,0">
+                <TextBlock Text="Page zoom (80-150%)" Foreground="{DynamicResource AccentTextBrush}" FontSize="12" Margin="0,0,0,3" />
+                <ComboBox x:Name="ZoomCombo" AutomationProperties.Name="Page zoom" Width="110" SelectionChanged="Zoom_Changed" />
+                <TextBlock Text="Show on tabs" Foreground="{DynamicResource AccentTextBrush}" FontSize="12" Margin="0,10,0,3" />
+                <ComboBox x:Name="LabelModeCombo" AutomationProperties.Name="Account label style" ToolTip="Show the account name or the email next to each AI (all tabs)">
+                  <ComboBoxItem Content="Name" Tag="name" />
+                  <ComboBoxItem Content="Email" Tag="email" />
+                </ComboBox>
+              </StackPanel>
+              <StackPanel Grid.Row="1" Grid.Column="1">
+                <TextBlock Text="Custom CSS for this tab (optional, applied after each page load)" Foreground="{DynamicResource AccentTextBrush}" FontSize="12" Margin="0,0,0,3" />
+                <TextBox x:Name="CssBox" AutomationProperties.Name="Custom CSS" FontFamily="Consolas" Height="70" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Background="{DynamicResource BgBrush}" Foreground="#FFFFFF" CaretBrush="{DynamicResource AccentTextBrush}" BorderBrush="{DynamicResource Line2Brush}" Padding="6,5" TextChanged="Detail_Changed" />
+              </StackPanel>
+            </Grid>
+          </Border>
+          <TextBlock x:Name="TabsInfo" Foreground="{DynamicResource AccentTextBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0" MinHeight="16" />
         </StackPanel>
       </ScrollViewer>
 
