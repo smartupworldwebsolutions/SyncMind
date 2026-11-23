@@ -870,8 +870,10 @@ namespace SyncMind
                         if (uri.Scheme != "http" && uri.Scheme != "https") return;
                         string host = uri.Host.ToLowerInvariant();
                         // Sign-in popups must stay inside the app (they hand the login back to the tab).
-                        string[] signIn = { "accounts.google.", "login.microsoftonline.", "login.live.", "appleid.apple.", "auth0.com", "okta.com", "github.com" };
+                        string[] signIn = { "accounts.google.", "login.microsoftonline.", "login.live.", "appleid.apple.", "auth0.com", "okta.com" };
                         if (signIn.Any(h => host.Contains(h))) return;
+                        // GitHub: only its login/OAuth pages stay in-app; every other GitHub link opens in the normal browser.
+                        if (host == "github.com" && (uri.AbsolutePath.StartsWith("/login") || uri.AbsolutePath.StartsWith("/sessions"))) return;
                         a.Handled = true;
                         string cur = "";
                         try { cur = new Uri(view.CoreWebView2.Source).Host.ToLowerInvariant(); } catch { }
