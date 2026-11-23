@@ -33,6 +33,12 @@ Write-Host "1/4 Publishing (self-contained, win-x64)..."
 dotnet publish "$root\OmniAIHub.csproj" -c Release -r win-x64 --self-contained true -o $layout
 if ($LASTEXITCODE -ne 0) { throw "publish failed" }
 
+# App-local Visual C++ runtime (needed by the ONNX engine). A clean PC may not have it; copying these next to the exe means nothing extra to install.
+foreach ($d in "vcruntime140.dll","vcruntime140_1.dll","msvcp140.dll","msvcp140_1.dll") {
+  $src = Join-Path $env:windir "System32\$d"
+  if (Test-Path $src) { Copy-Item $src $layout -Force } else { Write-Warning "$d not found on this build PC" }
+}
+
 Write-Host "2/4 Writing manifest..."
 $m = Get-Content "$PSScriptRoot\AppxManifest.xml" -Raw
 $m = $m.Replace("{{IDENTITY_NAME}}",$IdentityName).Replace("{{PUBLISHER}}",$Publisher).Replace("{{VERSION}}",$Version).Replace("{{PUBLISHER_DISPLAY_NAME}}",$PublisherDisplayName)

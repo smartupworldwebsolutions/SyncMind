@@ -50,3 +50,5 @@ Installed Windows desktop app (WPF, .NET 10, WebView2, ONNX). Repo: smartupworld
 - Title bar pass: top bar now acts as the title bar with full-height Minimize/Maximize/Close (BLUEPRINT 16). Built 0/0; NOT yet seen on Windows (check maximize edges, drag, double-click, narrow window).
 
 - Add-AI picker + Settings/Design rework (BLUEPRINT 17): ＋ opens a picker with ~60 AIs; Settings AI Tabs page scrolls; themes/accent/text size/dot colours in Design. Built 0/0; NOT yet seen on Windows (check every theme, Large text size, the ＋ picker, Settings scrolling).
+
+- Dependencies check: package is self-contained (.NET inside). WebView2 Runtime = preinstalled on Win11 / most Win10; app shows a download prompt if missing. VC++ runtime (needed by onnxruntime.dll) is now copied app-local by build-installer.ps1 and build-msix.ps1 (from the build PC System32). Sync brain fails soft if it ever cannot load.
