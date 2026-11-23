@@ -1,5 +1,5 @@
-<#
- Builds OmniAI Hub as an MSIX. Run from the repo folder in PowerShell:
+﻿<#
+ Builds SyncMind as an MSIX. Run from the repo folder in PowerShell:
    .\Packaging\build-msix.ps1                      -> signed TEST package, installs it, ready for WACK
    .\Packaging\build-msix.ps1 -Store -IdentityName "<Name from Partner Center>" `
         -Publisher "CN=<Publisher from Partner Center>" -PublisherDisplayName "<Display name>"
@@ -7,8 +7,8 @@
  Needs: .NET 10 SDK and the Windows 10/11 SDK (makeappx.exe, signtool.exe). Test install needs an Administrator PowerShell.
 #>
 param(
-  [string]$IdentityName = "Smartupworld.OmniAIHub",
-  [string]$Publisher = "CN=Smartupworld",
+  [string]$IdentityName = "Smartupworld.SyncMind",
+  [string]$Publisher = "CN=A10ED12C-0499-4FBE-8193-87C74DAFC0BB",
   [string]$PublisherDisplayName = "Smartupworld",
   [string]$Version = "1.0.0.0",
   [switch]$Store,
@@ -30,7 +30,7 @@ function Find-SdkTool($name) {
 $makeappx = Find-SdkTool "makeappx.exe"
 
 Write-Host "1/4 Publishing (self-contained, win-x64)..."
-dotnet publish "$root\OmniAIHub.csproj" -c Release -r win-x64 --self-contained true -o $layout
+dotnet publish "$root\SyncMind.csproj" -c Release -r win-x64 --self-contained true -o $layout
 if ($LASTEXITCODE -ne 0) { throw "publish failed" }
 
 # App-local Visual C++ runtime (needed by the ONNX engine). A clean PC may not have it; copying these next to the exe means nothing extra to install.
@@ -48,7 +48,7 @@ foreach ($f in "Square44x44Logo","Square150x150Logo","Wide310x150Logo","StoreLog
 }
 
 Write-Host "3/4 Packing..."
-$msix = Join-Path $out "OmniAIHub_$Version.msix"
+$msix = Join-Path $out "SyncMind_$Version.msix"
 & $makeappx pack /d $layout /p $msix /o
 if ($LASTEXITCODE -ne 0) { throw "makeappx failed" }
 
@@ -59,14 +59,14 @@ if ($Store) {
 
 Write-Host "4/4 Signing with a local test certificate and installing..."
 $signtool = Find-SdkTool "signtool.exe"
-$cert = New-SelfSignedCertificate -Type Custom -Subject $Publisher -KeyUsage DigitalSignature -FriendlyName "OmniAIHub test" `
+$cert = New-SelfSignedCertificate -Type Custom -Subject $Publisher -KeyUsage DigitalSignature -FriendlyName "SyncMind test" `
         -CertStoreLocation "Cert:\CurrentUser\My" -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3","2.5.29.19={text}")
-$cer = Join-Path $out "OmniAIHubTest.cer"
+$cer = Join-Path $out "SyncMindTest.cer"
 Export-Certificate -Cert $cert -FilePath $cer | Out-Null
 Import-Certificate -FilePath $cer -CertStoreLocation "Cert:\LocalMachine\TrustedPeople" | Out-Null
 & $signtool sign /fd SHA256 /sha1 $cert.Thumbprint $msix
 if ($LASTEXITCODE -ne 0) { throw "signtool failed" }
 if ($NoInstall) { Write-Host "`nDONE (signed test package, not installed): $msix"; return }
 Add-AppxPackage -Path $msix
-Write-Host "`nINSTALLED. Start 'OmniAI Hub' from the Start menu and check it runs."
-Write-Host "Then run WACK:  & `"${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit\appcert.exe`"  (choose 'Validate Microsoft Store App', pick OmniAI Hub)"
+Write-Host "`nINSTALLED. Start 'SyncMind' from the Start menu and check it runs."
+Write-Host "Then run WACK:  & `"${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit\appcert.exe`"  (choose 'Validate Microsoft Store App', pick SyncMind)"

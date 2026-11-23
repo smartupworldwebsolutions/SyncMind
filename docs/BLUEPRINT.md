@@ -1,14 +1,14 @@
-# OmniAI Hub — BLUEPRINT
+# SyncMind — BLUEPRINT
 Sections last checked against real code: 2026-11-23 after UI Phase A (files read in full unless noted).
 
 ## Index
 1 Overview · 10 Theme & UI · 11 Part 2 features · 2 Storage & packaging rules · 3 Startup & errors · 4 Tabs/WebView · 5 Sync engine · 6 Settings & About · 7 Tray · 8 Packaging · 9 Traps & past mistakes
 
 ## 1 Overview
-WPF app, net10.0-windows10.0.19041.0, WinExe. Packages: Microsoft.Web.WebView2, Microsoft.ML.OnnxRuntime. Namespace OmniAIHub. Developer: Smartupworld. Pages: https://smartupworld.com/omni-ai-hub and /omni-ai-hub/privacy-policy.
+WPF app, net10.0-windows10.0.19041.0, WinExe. Packages: Microsoft.Web.WebView2, Microsoft.ML.OnnxRuntime. Namespace SyncMind. Developer: Smartupworld. Pages: https://smartupworld.com/syncmind and /syncmind/privacy-policy.
 
 ## 2 Storage & packaging rules
-- ALL writable data under %LOCALAPPDATA%\OmniAIHub (MainWindow.AppDataDir): settings.json, Profiles\<TabId>\ (one WebView2 user-data folder per tab), crash.log. Under MSIX Windows redirects this per-package automatically.
+- ALL writable data under %LOCALAPPDATA%\SyncMind (MainWindow.AppDataDir): settings.json, Profiles\<TabId>\ (one WebView2 user-data folder per tab), crash.log. Under MSIX Windows redirects this per-package automatically.
 - Install folder (AppContext.BaseDirectory) is READ-ONLY under MSIX: only read from it (Models\, Config\, Assets\). Never write there.
 - Icons/tiles are real files in Assets/ made by Packaging/make-assets.py (needs pillow). Do not generate images at runtime.
 - No database. Microsoft.Data.Sqlite was removed 2026-11-23 (unused).
@@ -31,11 +31,11 @@ NotifyIcon from Assets\StoreLogo.png. Minimize behaviour is handled in MainWindo
 ## 8 Packaging (Packaging/)
 AppxManifest.xml template ({{IDENTITY_NAME}}, {{PUBLISHER}}, {{VERSION}}, {{PUBLISHER_DISPLAY_NAME}}); capabilities: internetClient + runFullTrust only; MinVersion 10.0.17763.0; x64. build-msix.ps1: publish self-contained win-x64 -> fill manifest -> makeappx -> (test mode) self-signed cert + install; -Store gives unsigned .msix for Partner Center. Version in csproj (Version/AssemblyVersion) and the script's -Version must match 4-part, last part 0.
 
-Installer (2026-11-24, checked against files, not yet run): Packaging/installer.iss (Inno Setup 6; AppId fixed GUID, never change it; per-user default, installs {autopf}\OmniAI Hub; params AppVersion/SourceDir/OutDir) + build-installer.ps1 (publish to dist\installer-publish, run ISCC). CI: .github/workflows/build-windows.yml on windows-latest. build-msix.ps1 deletes dist\ at start, so run installer and MSIX in separate steps and upload each before the next. Version must be bumped in csproj, build-msix.ps1 -Version, and build-installer.ps1 -Version.
+Installer (2026-11-24, checked against files, not yet run): Packaging/installer.iss (Inno Setup 6; AppId fixed GUID, never change it; per-user default, installs {autopf}\SyncMind; params AppVersion/SourceDir/OutDir) + build-installer.ps1 (publish to dist\installer-publish, run ISCC). CI: .github/workflows/build-windows.yml on windows-latest. build-msix.ps1 deletes dist\ at start, so run installer and MSIX in separate steps and upload each before the next. Version must be bumped in csproj, build-msix.ps1 -Version, and build-installer.ps1 -Version.
 
 ## 9 Traps & past mistakes
 - Building on Linux needs `-p:EnableWindowsTargeting=true`; the exe still only runs on Windows.
-- In App.xaml.cs, `MainWindow` means Application.MainWindow; use OmniAIHub.MainWindow for the class.
+- In App.xaml.cs, `MainWindow` means Application.MainWindow; use SyncMind.MainWindow for the class.
 - PowerShell find/replace scripts from other AIs silently skip when text differs; check `git diff` after.
 - Publisher in the test cert must equal Publisher in the manifest or install fails.
 
@@ -92,10 +92,10 @@ Installer (2026-11-24, checked against files, not yet run): Packaging/installer.
 - Fixed widths: Sync combos 128/128/104/136; right side needs about 925 px, so MinWidth 1260.
 
 ## 15 Layout pass 2 (2026-11-24)
-- **Title bar**: `WindowTheme.Register()` (called in `App.OnStartup`) hooks every Window's Loaded event and sets DWM attributes (dark 20, caption 35 = #0F1117, text 36, border 34). Native chrome is kept (snap, resize, system buttons). Same class sets `SetCurrentProcessExplicitAppUserModelID("Smartupworld.OmniAIHub")` ONLY when unpackaged (GetCurrentPackageFullName == 15700); packaged MSIX keeps its own identity.
+- **Title bar**: `WindowTheme.Register()` (called in `App.OnStartup`) hooks every Window's Loaded event and sets DWM attributes (dark 20, caption 35 = #0F1117, text 36, border 34). Native chrome is kept (snap, resize, system buttons). Same class sets `SetCurrentProcessExplicitAppUserModelID("Smartupworld.SyncMind")` ONLY when unpackaged (GetCurrentPackageFullName == 15700); packaged MSIX keeps its own identity.
 - **Metrics**: `ApplyLayoutMetrics()` sets Height of all bar buttons/combos (28, compact 24), tab pill height, DevBar height, then calls `ApplyResponsiveLayout()`. Called at load and after Settings save. New controls in the top bar must be added to the arrays there.
 - **Responsive**: `TopBar_SizeChanged` -> `ApplyResponsiveLayout()`: inner < 1060 or compact => hide "Sync from"/"to" labels and narrow combos; if inner < right-side desired width + 340 (230 compact) => `_twoRows`: LeftHalf spans both columns, `RightHalf` (a WrapPanel) moves to row 1. `DevSite` hidden under 820 px.
-- **Tab icons**: `BuildTabHeader` shows an Image from `GetCachedIcon(tabId)` else the colour dot; `LoadTabCoreAsync` hooks `CoreWebView2.FaviconChanged` -> `SaveFaviconAsync` (PNG to `%LOCALAPPDATA%\OmniAIHub\Icons\<tabId>.png`). Unloaded tabs show at 50% opacity. Compact mode: header = icon only, Height 24, no close button.
+- **Tab icons**: `BuildTabHeader` shows an Image from `GetCachedIcon(tabId)` else the colour dot; `LoadTabCoreAsync` hooks `CoreWebView2.FaviconChanged` -> `SaveFaviconAsync` (PNG to `%LOCALAPPDATA%\SyncMind\Icons\<tabId>.png`). Unloaded tabs show at 50% opacity. Compact mode: header = icon only, Height 24, no close button.
 - **Settings**: `AppUserSettings.LayoutMode` ("default"/"compact"), page `DesignPanel` (copied in ctor, saved in Save_Click). ⚙ top-bar button and `SettingsButton_Click` removed.
 - **TabControl margin trick**: `ProviderTabs Margin="-2,-1,0,1"` cancels the default TabPanel margin so tabs line up with the buttons; if tabs look 1-2 px off after a theme change, adjust there.
 
@@ -117,7 +117,7 @@ Installer (2026-11-24, checked against files, not yet run): Packaging/installer.
 
 - Layout rule (user decision 2026-11-24): Default layout = TWO rows in the top bar (row 1: menu, tabs, plus, window buttons; row 2: Sync strip + tools). Compact layout = ONE row. Narrow windows in Compact still drop to two rows. Set in `ApplyResponsiveLayout` (`twoRows = !compact || ...`).
 
-- CORRECTION (user decision 2026-11-24, supersedes the "Layout rule" and the title-bar notes above): the window has a SEPARATE slim title bar (`TitleBar`, row 0, 32 px / 28 compact: app icon + "OmniAI Hub" on the left, Minimize/Maximize/Close full height on the right, drag + double-click maximize). It stays free of toolbar items. Row 1 is the single merged toolbar (`TopBar`: menu, tabs, plus, Sync strip, tools; drops to two rows only when the window is narrow). Workspace is row 2, broadcast row 3, dev bar row 4. Do not move toolbar items into the title bar.
+- CORRECTION (user decision 2026-11-24, supersedes the "Layout rule" and the title-bar notes above): the window has a SEPARATE slim title bar (`TitleBar`, row 0, 32 px / 28 compact: app icon + "SyncMind" on the left, Minimize/Maximize/Close full height on the right, drag + double-click maximize). It stays free of toolbar items. Row 1 is the single merged toolbar (`TopBar`: menu, tabs, plus, Sync strip, tools; drops to two rows only when the window is narrow). Workspace is row 2, broadcast row 3, dev bar row 4. Do not move toolbar items into the title bar.
 
 ## 18. Settings split: AI Accounts vs Tabs (user decision 2026-11-24)
 - Settings > AI Accounts (`ProvidersPanel`, list `TabsListBox`): add/remove accounts (Add AI, Add another account, Remove account, Log out, Clear cache, DevTools), selected account details (name, address, account label, email) and Advanced selectors. Removing here deletes the profile from settings.

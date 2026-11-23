@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace OmniAIHub
+namespace SyncMind
 {
     /// <summary>One AI website the user can add with a single click.</summary>
     public record CatalogAi(string Name, string Url, string Category, string Note = "");

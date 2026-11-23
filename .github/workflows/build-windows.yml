@@ -9,10 +9,10 @@ on:
     inputs:
       identity_name:
         description: "Store Identity Name from Partner Center (leave default for a test build)"
-        default: "Smartupworld.OmniAIHub"
+        default: "Smartupworld.SyncMind"
       publisher:
         description: "Store Publisher (CN=...) from Partner Center"
-        default: "CN=Smartupworld"
+        default: "CN=A10ED12C-0499-4FBE-8193-87C74DAFC0BB"
       publisher_display_name:
         description: "Store PublisherDisplayName"
         default: "Smartupworld"
@@ -31,7 +31,7 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Build check
-        run: dotnet build OmniAIHub.csproj -c Release
+        run: dotnet build SyncMind.csproj -c Release
 
       # ---- Direct-download installer ----
       - name: Install Inno Setup
@@ -44,7 +44,7 @@ jobs:
         shell: pwsh
       - uses: actions/upload-artifact@v4
         with:
-          name: OmniAIHub-installer
+          name: SyncMind-installer
           path: dist/installer/*.exe
 
       # ---- Test MSIX (signed with a throw-away certificate) + WACK ----
@@ -70,11 +70,11 @@ jobs:
 
       # ---- Unsigned MSIX for Partner Center (Store signs it) ----
       - name: Build Store MSIX
-        run: ./Packaging/build-msix.ps1 -Store -IdentityName "${{ inputs.identity_name || 'Smartupworld.OmniAIHub' }}" -Publisher "${{ inputs.publisher || 'CN=Smartupworld' }}" -PublisherDisplayName "${{ inputs.publisher_display_name || 'Smartupworld' }}"
+        run: ./Packaging/build-msix.ps1 -Store -IdentityName "${{ inputs.identity_name || 'Smartupworld.SyncMind' }}" -Publisher "${{ inputs.publisher || 'CN=A10ED12C-0499-4FBE-8193-87C74DAFC0BB' }}" -PublisherDisplayName "${{ inputs.publisher_display_name || 'Smartupworld' }}"
         shell: pwsh
       - uses: actions/upload-artifact@v4
         with:
-          name: OmniAIHub-store-msix
+          name: SyncMind-store-msix
           path: dist/*.msix
 
       # ---- Publish a GitHub Release when a version tag was pushed ----
@@ -85,10 +85,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = "${{ github.ref_name }}"
-          Copy-Item (Get-ChildItem dist/*.msix | Select-Object -First 1).FullName "staging/OmniAIHub-Store-$tag.msix"
+          Copy-Item (Get-ChildItem dist/*.msix | Select-Object -First 1).FullName "staging/SyncMind-Store-$tag.msix"
           if (Test-Path wack-report.xml) { Copy-Item wack-report.xml staging/ }
           $files = Get-ChildItem staging/* | ForEach-Object { $_.FullName }
-          gh release create $tag --title "OmniAI Hub $tag" --notes "Installer (direct download) and unsigned Store package. Windows may show a SmartScreen warning for the installer until it is code-signed." @files
+          gh release create $tag --title "SyncMind $tag" --notes "Installer (direct download) and unsigned Store package. Windows may show a SmartScreen warning for the installer until it is code-signed." @files
 
       # ---- Manual builds: refresh the fixed "latest" test release (same download link every time) ----
       - name: Update latest test release

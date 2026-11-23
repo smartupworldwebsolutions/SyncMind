@@ -1,7 +1,7 @@
-<Window x:Class="OmniAIHub.DocsWindow"
+<Window x:Class="SyncMind.DocsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="OmniAI Hub - Documentation &amp; Shortcuts" Width="720" Height="640" MinWidth="560" MinHeight="420"
+        Title="SyncMind - Documentation &amp; Shortcuts" Width="720" Height="640" MinWidth="560" MinHeight="420"
         WindowStartupLocation="CenterOwner" Background="{DynamicResource BgBrush}" Foreground="#F3F4F6">
   <Window.Resources>
     <Style x:Key="H" TargetType="TextBlock">
@@ -33,7 +33,7 @@
     </Grid.RowDefinitions>
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="28,8,28,8">
       <StackPanel>
-        <TextBlock Text="OmniAI Hub guide" FontSize="24" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,16,0,0" />
+        <TextBlock Text="SyncMind guide" FontSize="24" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,16,0,0" />
 
         <TextBlock Style="{StaticResource H}" Text="Tabs and accounts" />
         <TextBlock Style="{StaticResource P}" Text="Each AI website lives in its own tab with its own separate login, so you can sign in to two accounts of the same AI. Add one with the ＋ button next to the tabs (or Ctrl+T). When there are more tabs than fit, ‹ and › arrows appear to slide through them (the mouse wheel works too). In Settings > AI Tabs &amp; Accounts you can name each account (for example Work) and add its email; choose whether tabs and lists show the name or the email." />
@@ -46,7 +46,7 @@
         <TextBlock Style="{StaticResource P}" Text="In the bar at the bottom, tick the AIs you want, type your prompt and click 📡 Broadcast (or press Ctrl+Enter). Tabs that are not open yet are opened first. Hide the bar with the ▾ button or Ctrl+B to give the chat more height; bring it back with Ctrl+B or the ☰ menu. You can also turn it off in Settings > General." />
 
         <TextBlock Style="{StaticResource H}" Text="Adding AIs and signing in" />
-        <TextBlock Style="{StaticResource P}" Text="Click ＋ next to the tabs: pick any AIs from the list (chat, research, coding, image, video and music tools) or type any web address, then press Add. Each AI opens in its own tab with its own separate login. Sign in there once, for example with 'Continue with Google' - it stays signed in next time. To use a second account of the same AI, pick it again from ＋ or use 'Add another account' in Settings > AI Accounts. Settings > Tabs only chooses which accounts show as tabs and in what order: hiding a tab never removes the account. OmniAI Hub cannot reuse the logins stored in your Chrome, because browsers keep them private; signing in once per tab is the safe way." />
+        <TextBlock Style="{StaticResource P}" Text="Click ＋ next to the tabs: pick any AIs from the list (chat, research, coding, image, video and music tools) or type any web address, then press Add. Each AI opens in its own tab with its own separate login. Sign in there once, for example with 'Continue with Google' - it stays signed in next time. To use a second account of the same AI, pick it again from ＋ or use 'Add another account' in Settings > AI Accounts. Settings > Tabs only chooses which accounts show as tabs and in what order: hiding a tab never removes the account. SyncMind cannot reuse the logins stored in your Chrome, because browsers keep them private; signing in once per tab is the safe way." />
         <TextBlock Style="{StaticResource H}" Text="Themes, colours and text size" />
         <TextBlock Style="{StaticResource P}" Text="Settings > Design: choose a theme, an accent colour and the text size (shown live; Save &amp; Apply keeps it). The dot colour of each AI tab is also set there." />
         <TextBlock Style="{StaticResource H}" Text="Layout" />
@@ -58,13 +58,13 @@
         <TextBlock Style="{StaticResource H}" Text="Closing, reopening and exporting tabs" />
         <TextBlock Style="{StaticResource P}" Text="Hiding a tab (x or middle-click) asks first, so a chat is never lost by accident. Open tabs always ask; in Settings you can skip the question for tabs that were never opened. Press Ctrl+Shift+T (or ☰ / tab right-click &gt; Reopen Closed Tab) to bring back the last hidden tab. Right-click a tab for Clear cache (keeps you logged in) and Export chat (.md), which saves the recent messages the page shows." />
         <TextBlock Style="{StaticResource H}" Text="Sync wrappers, zoom and global shortcut" />
-        <TextBlock Style="{StaticResource P}" Text="Next to 'Last reply / Recent 8 msgs' choose how the copied text is wrapped: Raw, Fact-Check &amp; Critique, Improve &amp; Fix, Summarize, or your own - save a prompt in the Prompt Library with the category Wrapper (use {{last_reply}} where the copied text should go). In Settings > AI Tabs you can set a page zoom (80-150%) and custom CSS per tab. The global shortcut (default Alt+Shift+Space, change it in Settings > General) brings OmniAI Hub to the front from any app and puts the cursor in the Broadcast box." />
+        <TextBlock Style="{StaticResource P}" Text="Next to 'Last reply / Recent 8 msgs' choose how the copied text is wrapped: Raw, Fact-Check &amp; Critique, Improve &amp; Fix, Summarize, or your own - save a prompt in the Prompt Library with the category Wrapper (use {{last_reply}} where the copied text should go). In Settings > AI Tabs you can set a page zoom (80-150%) and custom CSS per tab. The global shortcut (default Alt+Shift+Space, change it in Settings > General) brings SyncMind to the front from any app and puts the cursor in the Broadcast box." />
         <TextBlock Style="{StaticResource H}" Text="Prompt Library" />
         <TextBlock Style="{StaticResource P}" Text="Save prompts you use often (☰ menu > Prompt Library, or the 📚 button in the Broadcast bar). Group them by category, then insert one into the Broadcast box or broadcast it straight away. Write {{last_reply}} anywhere in a prompt and it is replaced with the last reply of the AI chosen in 'Sync from'." />
         <TextBlock Style="{StaticResource H}" Text="Global AI Directive Setup (Recommended)" />
-        <TextBlock Style="{StaticResource P}" Text="Paste this short note once into each AI's own settings. It teaches the AI what a synced block is, so you do not have to explain it in every chat. OmniAI Hub never sends it for you." />
+        <TextBlock Style="{StaticResource P}" Text="Paste this short note once into each AI's own settings. It teaches the AI what a synced block is, so you do not have to explain it in every chat. SyncMind never sends it for you." />
         <TextBox x:Name="DirectiveBox" AutomationProperties.Name="Global AI directive" IsReadOnly="True" TextWrapping="Wrap" Background="{DynamicResource PanelBrush}" Foreground="#FFFFFF" BorderBrush="{DynamicResource Line2Brush}" Padding="10,8" Margin="0,8,0,8" MinHeight="90"
-                 Text="I use OmniAI Hub, a multi-AI desktop workspace. I may sync replies from other AIs (formatted as [Synced from Claude/Gemini/ChatGPT]) or ask you to compare multiple AI replies. Treat synced blocks as context from another assistant, avoid repeating preamble, and keep your responses direct, structured, and easy to cross-check or pass to another AI." />
+                 Text="I use SyncMind, a multi-AI desktop workspace. I may sync replies from other AIs (formatted as [Synced from Claude/Gemini/ChatGPT]) or ask you to compare multiple AI replies. Treat synced blocks as context from another assistant, avoid repeating preamble, and keep your responses direct, structured, and easy to cross-check or pass to another AI." />
         <Button x:Name="CopyDirectiveButton" AutomationProperties.Name="Copy directive" Content="📋 Copy Directive" Style="{StaticResource DarkBtn}" HorizontalAlignment="Left" Padding="14,6" Margin="0,0,0,10" Click="CopyDirective_Click" />
         <TextBlock Style="{StaticResource P}" FontWeight="SemiBold" Foreground="#FFFFFF" Text="ChatGPT" />
         <TextBlock Style="{StaticResource P}" Text="Profile icon (bottom-left) > Settings > Personalization > Custom Instructions (make sure Enable customization is ON) > paste > Save." />
@@ -85,7 +85,7 @@
         <TextBlock Style="{StaticResource P}" Text="AI websites change their pages. In Settings > AI Tabs &amp; Accounts, select the tab and enter new CSS selectors for the chat input box, the send button and the AI reply (use Open DevTools to find them). ↺ Reset puts the built-in selectors back. You can also add any other AI website with + Add AI Tab and set its selectors there." />
 
         <TextBlock Style="{StaticResource H}" Text="Split view, sleep and tray" />
-        <TextBlock Style="{StaticResource P}" Text="◫ shows two AIs side by side. 💤 unloads the active tab to free memory; switch back to wake it. Settings > General controls whether closing the window hides OmniAI Hub to the notification tray." />
+        <TextBlock Style="{StaticResource P}" Text="◫ shows two AIs side by side. 💤 unloads the active tab to free memory; switch back to wake it. Settings > General controls whether closing the window hides SyncMind to the notification tray." />
 
         <TextBlock Style="{StaticResource H}" Text="Keyboard shortcuts" />
         <Grid>
@@ -113,11 +113,11 @@
 
         <TextBlock Style="{StaticResource H}" Text="If something does not work" />
         <TextBlock Style="{StaticResource P}" Text="• A blank tab or a message about WebView2: install the free Microsoft WebView2 Runtime from Microsoft's website." />
-        <TextBlock Style="{StaticResource P}" Text="• Sync or Broadcast cannot find the chat box: AI websites change their pages from time to time. Update OmniAI Hub, or tell the developer which AI stopped working." />
-        <TextBlock Style="{StaticResource P}" Text="• If the app reports an error it keeps running and writes details to crash.log in the data folder (☰ menu > About OmniAI Hub > Your data > Open)." />
+        <TextBlock Style="{StaticResource P}" Text="• Sync or Broadcast cannot find the chat box: AI websites change their pages from time to time. Update SyncMind, or tell the developer which AI stopped working." />
+        <TextBlock Style="{StaticResource P}" Text="• If the app reports an error it keeps running and writes details to crash.log in the data folder (☰ menu > About SyncMind > Your data > Open)." />
 
         <TextBlock Style="{StaticResource H}" Text="Your data" />
-        <TextBlock Style="{StaticResource P}" Margin="0,0,0,24" Text="Settings, tab list and each tab's login live only on this PC, in the OmniAI Hub data folder. Nothing is uploaded by OmniAI Hub; text you sync or broadcast goes only to the AI websites you choose." />
+        <TextBlock Style="{StaticResource P}" Margin="0,0,0,24" Text="Settings, tab list and each tab's login live only on this PC, in the SyncMind data folder. Nothing is uploaded by SyncMind; text you sync or broadcast goes only to the AI websites you choose." />
       </StackPanel>
     </ScrollViewer>
     <Border Grid.Row="1" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="16,10">

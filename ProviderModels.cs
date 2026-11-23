@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 
-namespace OmniAIHub
+namespace SyncMind
 {
     public class AiTabProfile : INotifyPropertyChanged
     {

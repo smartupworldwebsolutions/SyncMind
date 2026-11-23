@@ -1,6 +1,6 @@
 ; Inno Setup script for the direct-download installer (NOT the Store package).
 ; Build: iscc /DAppVersion=1.0.0 /DSourceDir=<publish folder> /DOutDir=<output folder> Packaging\installer.iss
-; The app only writes to %LOCALAPPDATA%\OmniAIHub, never to the install folder.
+; The app only writes to %LOCALAPPDATA%\SyncMind, never to the install folder.
 #ifndef AppVersion
   #define AppVersion "1.0.0"
 #endif
@@ -12,24 +12,24 @@
 #endif
 
 [Setup]
-AppId={{7B1E6C52-3F0A-4D8E-9A41-5C2D8E0F6A19}
-AppName=OmniAI Hub
+AppId={{63841A62-F130-4ED7-84F3-8467935695AA}
+AppName=SyncMind
 AppVersion={#AppVersion}
-AppVerName=OmniAI Hub {#AppVersion}
+AppVerName=SyncMind {#AppVersion}
 AppPublisher=Smartupworld
-AppPublisherURL=https://smartupworld.com/omni-ai-hub
-AppSupportURL=https://smartupworld.com/omni-ai-hub
-DefaultDirName={autopf}\OmniAI Hub
-DefaultGroupName=OmniAI Hub
+AppPublisherURL=https://smartupworld.com/syncmind
+AppSupportURL=https://smartupworld.com/syncmind
+DefaultDirName={autopf}\SyncMind
+DefaultGroupName=SyncMind
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#OutDir}
-OutputBaseFilename=OmniAIHub-Setup-{#AppVersion}
+OutputBaseFilename=SyncMind-Setup-{#AppVersion}
 SetupIconFile=..\Assets\app.ico
-UninstallDisplayIcon={app}\OmniAIHub.exe
+UninstallDisplayIcon={app}\SyncMind.exe
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
@@ -46,8 +46,8 @@ Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
-Name: "{autoprograms}\OmniAI Hub"; Filename: "{app}\OmniAIHub.exe"
-Name: "{autodesktop}\OmniAI Hub"; Filename: "{app}\OmniAIHub.exe"; Tasks: desktopicon
+Name: "{autoprograms}\SyncMind"; Filename: "{app}\SyncMind.exe"
+Name: "{autodesktop}\SyncMind"; Filename: "{app}\SyncMind.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\OmniAIHub.exe"; Description: "Start OmniAI Hub"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\SyncMind.exe"; Description: "Start SyncMind"; Flags: nowait postinstall skipifsilent

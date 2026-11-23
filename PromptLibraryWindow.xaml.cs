@@ -4,7 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace OmniAIHub
+namespace SyncMind
 {
     public partial class PromptLibraryWindow : Window
     {

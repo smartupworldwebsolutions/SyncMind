@@ -5,7 +5,7 @@ using System.Linq;
 using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
 
-namespace OmniAIHub
+namespace SyncMind
 {
     public sealed class SyncBrainService : IDisposable
     {

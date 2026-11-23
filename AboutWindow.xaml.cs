@@ -1,6 +1,6 @@
 using System.Windows;
 
-namespace OmniAIHub
+namespace SyncMind
 {
     public partial class AboutWindow : Window
     {
@@ -25,7 +25,7 @@ namespace OmniAIHub
         private void Website_Click(object sender, RoutedEventArgs e) => AppLinks.Open(AppLinks.Website);
         private void DeveloperPage_Click(object sender, RoutedEventArgs e) => AppLinks.Open(AppLinks.DeveloperPage);
         private void PrivacyPolicy_Click(object sender, RoutedEventArgs e) => AppLinks.Open(AppLinks.PrivacyPolicy);
-        private void Email_Click(object sender, RoutedEventArgs e) => AppLinks.Open("mailto:" + AppLinks.Email + "?subject=OmniAI%20Hub");
+        private void Email_Click(object sender, RoutedEventArgs e) => AppLinks.Open("mailto:" + AppLinks.Email + "?subject=SyncMind");
         private void CopyEmail_Click(object sender, RoutedEventArgs e) => Copy(AppLinks.Email, "Email");
         private void DataFolder_Click(object sender, RoutedEventArgs e) => AppLinks.Open(MainWindow.AppDataDir);
         private void Close_Click(object sender, RoutedEventArgs e) => Close();

@@ -9,7 +9,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Media;
 
-namespace OmniAIHub
+namespace SyncMind
 {
     /// <summary>Colour themes, accent colours and text size. Every colour in the XAML is a DynamicResource key (…Brush), so swapping them here re-colours the whole app live.</summary>
     internal static class ThemeManager

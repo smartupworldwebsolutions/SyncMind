@@ -5,7 +5,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Forms;
 
-namespace OmniAIHub
+namespace SyncMind
 {
     public sealed class TrayIconManager : IDisposable
     {
@@ -20,7 +20,7 @@ namespace OmniAIHub
             Icon appIcon = LoadOrCreateIcon(assetsDir);
 
             var menu = new ContextMenuStrip();
-            var openItem = new ToolStripMenuItem("Show OmniAI Hub", null, (_, _) => RestoreWindow());
+            var openItem = new ToolStripMenuItem("Show SyncMind", null, (_, _) => RestoreWindow());
             var exitItem = new ToolStripMenuItem("Exit", null, (_, _) => ExitApp());
             menu.Items.Add(openItem);
             menu.Items.Add(new ToolStripSeparator());
@@ -29,7 +29,7 @@ namespace OmniAIHub
             _notifyIcon = new NotifyIcon
             {
                 Icon = appIcon,
-                Text = "OmniAI Hub - Multi-AI Sync Workspace",
+                Text = "SyncMind - Multi-AI Sync Workspace",
                 ContextMenuStrip = menu,
                 Visible = true
             };
@@ -67,7 +67,7 @@ namespace OmniAIHub
                 _window.Hide();
                 _notifyIcon.ShowBalloonTip(
                     1500,
-                    "OmniAI Hub",
+                    "SyncMind",
                     "Minimized to system tray. Double-click the tray icon to restore.",
                     ToolTipIcon.Info);
             }

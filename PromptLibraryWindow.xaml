@@ -1,4 +1,4 @@
-<Window x:Class="OmniAIHub.PromptLibraryWindow"
+<Window x:Class="SyncMind.PromptLibraryWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Prompt Library" Width="900" Height="600" MinWidth="700" MinHeight="420"

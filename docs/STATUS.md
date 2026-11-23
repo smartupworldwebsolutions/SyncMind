@@ -1,4 +1,7 @@
-# OmniAI Hub — STATUS (updated 2026-11-24, after Stage 2)
+﻿# SyncMind — STATUS (updated 2026-11-24, after Stage 2)
+
+## RENAMED 2026-11-24: OmniAI Hub -> SyncMind (this repo = smartupworldwebsolutions/syncmind; old repo `omniaihub` is the pre-rename copy, same history)
+Store reservation: name SyncMind, Package/Identity/Name Smartupworld.SyncMind, Publisher CN=A10ED12C-0499-4FBE-8193-87C74DAFC0BB, PublisherDisplayName Smartupworld, Store ID 9N071G9JK9R2, PFN Smartupworld.SyncMind_d7c0160x3szs0. Namespace/exe/csproj/installer are all SyncMind now; data folder moves from %LOCALAPPDATA%\OmniAIHub to \SyncMind on first start (MigrateAppData). Website pages planned: smartupworld.com/syncmind and /syncmind/privacy-policy. Older notes below still say OmniAI Hub / omniaihub (renamed by search-and-replace). Build of the renamed app NOT yet checked.
 
 - 2026-11-24 Layout pass: ONE top bar (☰ + scrollable AI tabs with ‹ › arrows + ＋ icon on the left; Sync strip + Reload/Sleep/Split/Synthesize/Settings on the right), 💬 New chat button removed, Last Sync Log moved into ☰ menu, bottom Developer bar (status text + 'Developer: Smartupworld' link), Broadcast bar hidden by default (one-time migration SettingsVersion=2), window icon now an embedded resource (Icon="Assets/app.ico") for the taskbar; WFO0003 suppressed on purpose. MinWidth 1260. Builds 0/0; NOT seen on Windows.
 
@@ -6,10 +9,10 @@
 
 ## START HERE in the next chat (2026-11-24)
 Code is v1.0-complete on main (latest commit: developer name fix after 18b6af1). User wants next: (A) Microsoft Store MSIX submission, (B) a normal Windows installer .exe for direct download (separate from the Store MSIX; plan: self-contained win-x64 publish + Inno Setup installer, unsigned or signed later; installer must not write to the install folder at run time).
-Open items: user has NOT yet run commit 838e929+ (Stage 2: fast start, Synthesize) on his PC; About still shows phone/address (asked user keep/remove, no answer); privacy policy must say text sent to AI sites goes to those providers (do not claim "no data leaves the PC"); page copy for smartupworld.com/omni-ai-hub and /privacy-policy goes to Gemini with a fact sheet; Store listing also needs screenshots, short description, category, age rating, reviewer note for runFullTrust.
+Open items: user has NOT yet run commit 838e929+ (Stage 2: fast start, Synthesize) on his PC; About still shows phone/address (asked user keep/remove, no answer); privacy policy must say text sent to AI sites goes to those providers (do not claim "no data leaves the PC"); page copy for smartupworld.com/syncmind and /privacy-policy goes to Gemini with a fact sheet; Store listing also needs screenshots, short description, category, age rating, reviewer note for runFullTrust.
 
 ## 2026-11-24 (late) Packaging automation added — NOT yet run
-- Added Packaging/installer.iss + build-installer.ps1 (Inno Setup, per-user by default, output dist/installer/OmniAIHub-Setup-1.0.0.exe), `-NoInstall` switch in build-msix.ps1, and .github/workflows/build-windows.yml (manual "Run workflow": build check, installer .exe, signed test MSIX, WACK via appcert.exe, unsigned Store MSIX; all uploaded as artifacts).
+- Added Packaging/installer.iss + build-installer.ps1 (Inno Setup, per-user by default, output dist/installer/SyncMind-Setup-1.0.0.exe), `-NoInstall` switch in build-msix.ps1, and .github/workflows/build-windows.yml (manual "Run workflow": build check, installer .exe, signed test MSIX, WACK via appcert.exe, unsigned Store MSIX; all uploaded as artifacts).
 - Claude cannot run Windows tools; the GitHub Windows runner does it. NEXT: run the workflow, download artifacts, read wack-report.xml, fix failures. appcert on a hosted runner may not work headless; if it fails, run WACK on the PC (step 4 below). Installer/MSIX never test-installed on real Windows yet.
 - Installer is unsigned: Windows SmartScreen will warn on direct download until a code-signing certificate is bought.
 
@@ -26,7 +29,7 @@ Open items: user has NOT yet run commit 838e929+ (Stage 2: fast start, Synthesiz
 - 2026-11-24 (later 2) Added: links that open a new window now go to the user's default browser (same-site links stay in the tab; Google/Microsoft/Apple/Auth0/Okta/GitHub sign-in popups stay in-app) via NewWindowRequested in InstallShortcutBridgeAsync; status bar (DevBarBorder) now has panel background, top line, padding, 12 px lighter text; new Sync mode "Page / selection" (WebViewBridge.ExtractPageAsync) so any website tab (e.g. Google) can feed an AI. User installed v1.0.0 installer on pain and it works. Next: Partner Center name + identity values -> Store MSIX; publish website pages (needs user yes); screenshots.
 
 ## What exists
-Installed Windows desktop app (WPF, .NET 10, WebView2, ONNX). Repo: smartupworldwebsolutions/omniaihub (private, main). See BLUEPRINT.md.
+Installed Windows desktop app (WPF, .NET 10, WebView2, ONNX). Repo: smartupworldwebsolutions/syncmind (private, main). See BLUEPRINT.md.
 
 ## Done
 - Multi-AI tabs, isolated profile per tab, Split View, Sleep tab, drag-reorder tabs, Sync (Last Reply / Recent 8), tray, Settings window.
@@ -46,7 +49,7 @@ Installed Windows desktop app (WPF, .NET 10, WebView2, ONNX). Repo: smartupworld
 ## Next (in order)
 0. User: git pull, dotnet run; test start-up speed, two accounts of the same AI still separate, ⚖ Synthesize. Then MSIX packaging (steps below).
 1. On the PC: git pull, `dotnet run`, quick click-test (tabs, Sync, Settings > About).
-2. Publish pages on smartupworld.com: /omni-ai-hub and /omni-ai-hub/privacy-policy (not created yet).
+2. Publish pages on smartupworld.com: /syncmind and /syncmind/privacy-policy (not created yet).
 3. Reserve app name in Partner Center; copy Identity Name, Publisher, PublisherDisplayName.
 4. `.\Packaging\build-msix.ps1` (test) then run WACK; fix anything it reports.
 5. `.\Packaging\build-msix.ps1 -Store -IdentityName ... -Publisher ... -PublisherDisplayName ...` and upload the .msix.

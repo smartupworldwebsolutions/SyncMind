@@ -21,7 +21,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace OmniAIHub
+namespace SyncMind
 {
     public partial class SettingsWindow : Window
     {
@@ -212,7 +212,7 @@ namespace OmniAIHub
         {
             if (TabsListBox.SelectedItem is not AiTabProfile item) return;
             if (_tabs.Count <= 1) { Info("At least one AI tab must stay."); return; }
-            if (System.Windows.MessageBox.Show(this, $"Remove the {item.Name} account {item.AccountName} from OmniAI Hub?\n\nTo only hide its tab, untick it in Tabs instead - the account and its login stay.",
+            if (System.Windows.MessageBox.Show(this, $"Remove the {item.Name} account {item.AccountName} from SyncMind?\n\nTo only hide its tab, untick it in Tabs instead - the account and its login stay.",
                     "Remove account", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
             _tabs.Remove(item);
         }
@@ -330,7 +330,7 @@ namespace OmniAIHub
         private class ProfilesBackup
         {
             public int Version { get; set; } = 1;
-            public string App { get; set; } = "OmniAI Hub";
+            public string App { get; set; } = "SyncMind";
             public string AccountLabelMode { get; set; } = "name";
             public List<AiTabProfile> Tabs { get; set; } = new();
         }
@@ -340,7 +340,7 @@ namespace OmniAIHub
             var dlg = new Microsoft.Win32.SaveFileDialog
             {
                 Title = "Export AI tabs",
-                FileName = $"omniaihub-tabs-{DateTime.Now:yyyy-MM-dd}.json",
+                FileName = $"syncmind-tabs-{DateTime.Now:yyyy-MM-dd}.json",
                 Filter = "JSON file (*.json)|*.json"
             };
             if (dlg.ShowDialog(this) != true) return;
@@ -381,7 +381,7 @@ namespace OmniAIHub
                 if (backup?.AccountLabelMode == "email") LabelModeCombo.SelectedIndex = 1;
                 Info($"Imported: {added} new, {replaced} updated. Press Save & Apply to keep them.");
             }
-            catch (Exception ex) { Info("Import failed - not a valid OmniAI Hub backup (" + ex.Message + ")."); }
+            catch (Exception ex) { Info("Import failed - not a valid SyncMind backup (" + ex.Message + ")."); }
         }
 
         private void Save_Click(object sender, RoutedEventArgs e)

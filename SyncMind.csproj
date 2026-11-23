@@ -9,13 +9,13 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
-    <AssemblyName>OmniAIHub</AssemblyName>
-    <RootNamespace>OmniAIHub</RootNamespace>
+    <AssemblyName>SyncMind</AssemblyName>
+    <RootNamespace>SyncMind</RootNamespace>
     <Version>1.0.0</Version>
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
     <FileVersion>1.0.0.0</FileVersion>
     <Company>Smartupworld</Company>
-    <Product>OmniAI Hub</Product>
+    <Product>SyncMind</Product>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>

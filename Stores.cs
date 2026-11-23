@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace OmniAIHub
+namespace SyncMind
 {
     public class PromptTemplate
     {
@@ -37,7 +37,7 @@ namespace OmniAIHub
         }
     }
 
-    /// <summary>Small JSON files in %LOCALAPPDATA%\OmniAIHub (never in the install folder).</summary>
+    /// <summary>Small JSON files in %LOCALAPPDATA%\SyncMind (never in the install folder).</summary>
     public static class Stores
     {
         public const int MaxHistory = 500;

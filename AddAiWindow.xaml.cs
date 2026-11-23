@@ -18,7 +18,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 
-namespace OmniAIHub
+namespace SyncMind
 {
     /// <summary>Quick "Add an AI" picker: tick AIs from a big list (or type any address) and they become new tabs.</summary>
     public partial class AddAiWindow : Window

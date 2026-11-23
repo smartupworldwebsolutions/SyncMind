@@ -1,7 +1,7 @@
-<Window x:Class="OmniAIHub.MainWindow"
+<Window x:Class="SyncMind.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="OmniAI Hub - Multi-AI Chat &amp; Sync Workspace" Icon="Assets/app.ico"
+        Title="SyncMind - Multi-AI Chat &amp; Sync Workspace" Icon="Assets/app.ico"
         Height="860" Width="1420" MinWidth="760" MinHeight="480"
         Background="{DynamicResource BgBrush}" Foreground="#F3F4F6"
         PreviewKeyDown="Window_PreviewKeyDown">
@@ -31,7 +31,7 @@
         </StackPanel>
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0" IsHitTestVisible="False">
           <Image Source="Assets/app.ico" Width="16" Height="16" RenderOptions.BitmapScalingMode="HighQuality" Margin="0,0,8,0" />
-          <TextBlock Text="OmniAI Hub" Foreground="#E5E7EB" FontSize="12" VerticalAlignment="Center" />
+          <TextBlock Text="SyncMind" Foreground="#E5E7EB" FontSize="12" VerticalAlignment="Center" />
         </StackPanel>
       </DockPanel>
     </Border>
@@ -64,7 +64,7 @@
                         <Separator />
                         <MenuItem Header="⚙  Settings" Click="MenuSettings_Click" />
                         <MenuItem Header="📖  Documentation &amp; Shortcuts" Click="MenuDocs_Click" />
-                        <MenuItem Header="ℹ  About OmniAI Hub" Click="MenuAbout_Click" />
+                        <MenuItem Header="ℹ  About SyncMind" Click="MenuAbout_Click" />
                       </ContextMenu>
                     </Button.ContextMenu>
                   </Button>
@@ -138,7 +138,7 @@
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
-      <TextBlock x:Name="StatusText" Grid.Column="0" Text="OmniAI Hub - Loading workspace..." FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource AccentSoftBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+      <TextBlock x:Name="StatusText" Grid.Column="0" Text="SyncMind - Loading workspace..." FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource AccentSoftBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
       <TextBlock x:Name="DevSite" Grid.Column="1" Text="smartupworld.com" FontSize="12" VerticalAlignment="Center" Margin="12,0" Foreground="{DynamicResource AccentTextBrush}" Cursor="Hand" ToolTip="Open smartupworld.com" MouseLeftButtonUp="DevCredit_Click" />
       <TextBlock x:Name="DevCredit" Grid.Column="2" FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="#CBD0DD" Cursor="Hand" ToolTip="Open smartupworld.com" MouseLeftButtonUp="DevCredit_Click">
         <Run Text="Developed By " Foreground="#CBD0DD" /><Run Text="Smartupworld" Foreground="{DynamicResource AccentTextBrush}" FontWeight="SemiBold" />

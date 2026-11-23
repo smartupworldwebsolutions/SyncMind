@@ -1,4 +1,4 @@
-<Window x:Class="OmniAIHub.HistoryWindow"
+<Window x:Class="SyncMind.HistoryWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Sync &amp; Broadcast History" Width="940" Height="620" MinWidth="700" MinHeight="420"

@@ -3,7 +3,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.Web.WebView2.Wpf;
 
-namespace OmniAIHub
+namespace SyncMind
 {
     public static class WebViewBridge
     {

@@ -1,5 +1,5 @@
 <#
- Builds the direct-download installer: dist\installer\OmniAIHub-Setup-<version>.exe
+ Builds the direct-download installer: dist\installer\SyncMind-Setup-<version>.exe
  Run from the repo folder:  .\Packaging\build-installer.ps1
  Needs: .NET 10 SDK and Inno Setup 6 (https://jrsoftware.org/isdl.php).
 #>
@@ -15,7 +15,7 @@ $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\I
 if (-not $iscc) { throw "Inno Setup 6 not found. Install it from https://jrsoftware.org/isdl.php" }
 
 Write-Host "1/2 Publishing (self-contained, win-x64)..."
-dotnet publish "$root\OmniAIHub.csproj" -c Release -r win-x64 --self-contained true -o $pub
+dotnet publish "$root\SyncMind.csproj" -c Release -r win-x64 --self-contained true -o $pub
 if ($LASTEXITCODE -ne 0) { throw "publish failed" }
 
 # App-local Visual C++ runtime (needed by the ONNX engine). A clean PC may not have it; copying these next to the exe means nothing extra to install.
@@ -27,4 +27,4 @@ foreach ($d in "vcruntime140.dll","vcruntime140_1.dll","msvcp140.dll","msvcp140_
 Write-Host "2/2 Building installer..."
 & $iscc "/DAppVersion=$Version" "/DSourceDir=$pub" "/DOutDir=$out" "$PSScriptRoot\installer.iss"
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
-Write-Host "`nDONE: $out\OmniAIHub-Setup-$Version.exe"
+Write-Host "`nDONE: $out\SyncMind-Setup-$Version.exe"

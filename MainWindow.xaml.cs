@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
@@ -14,13 +14,21 @@ using System.Runtime.InteropServices;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 
-namespace OmniAIHub
+namespace SyncMind
 {
     public partial class MainWindow : Window
     {
-        public static readonly string AppDataDir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "OmniAIHub");
+        public static readonly string AppDataDir = MigrateAppData();
+
+        /// <summary>The app was called OmniAI Hub before: move its data folder (tabs, logins, settings) to the new name once.</summary>
+        private static string MigrateAppData()
+        {
+            string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string now = Path.Combine(local, "SyncMind");
+            string old = Path.Combine(local, "OmniAIHub");
+            try { if (!Directory.Exists(now) && Directory.Exists(old)) Directory.Move(old, now); } catch { }
+            return now;
+        }
 
         private static readonly string SettingsFilePath = Path.Combine(AppDataDir, "settings.json");
 
@@ -78,7 +86,7 @@ namespace OmniAIHub
                 string? iconPath = new[]
                 {
                     Path.Combine(assetsDir, "app.ico"),
-                    Path.Combine(assetsDir, "OmniAIHub.ico"),
+                    Path.Combine(assetsDir, "SyncMind.ico"),
                     Path.Combine(assetsDir, "Square44x44Logo.png"),
                     Path.Combine(assetsDir, "StoreLogo.png")
                 }.FirstOrDefault(File.Exists)
@@ -1233,7 +1241,7 @@ namespace OmniAIHub
         {
             var res = System.Windows.MessageBox.Show(
                 _lastSyncLog + "\n\nCopy last synced text to clipboard?",
-                "OmniAI Hub - Last Sync Log",
+                "SyncMind - Last Sync Log",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Information);
             if (res == MessageBoxResult.Yes && !string.IsNullOrWhiteSpace(_lastSyncLog))
@@ -1571,7 +1579,7 @@ namespace OmniAIHub
                     FileName = $"{p.Name}-chat-{DateTime.Now:yyyy-MM-dd-HHmm}.md".Replace(' ', '-')
                 };
                 if (dlg.ShowDialog(this) != true) { StatusText.Text = "Export cancelled."; return; }
-                string md = $"# {_settings.DisplayName(p)} chat\n\n_Exported from OmniAI Hub on {DateTime.Now:yyyy-MM-dd HH:mm}. Contains the most recent messages the page shows._\n\n{text}\n";
+                string md = $"# {_settings.DisplayName(p)} chat\n\n_Exported from SyncMind on {DateTime.Now:yyyy-MM-dd HH:mm}. Contains the most recent messages the page shows._\n\n{text}\n";
                 File.WriteAllText(dlg.FileName, md, new UTF8Encoding(false));
                 StatusText.Text = $"Saved chat to {Path.GetFileName(dlg.FileName)}.";
             }

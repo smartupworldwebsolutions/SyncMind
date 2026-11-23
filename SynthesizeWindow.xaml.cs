@@ -3,7 +3,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace OmniAIHub
+namespace SyncMind
 {
     /// <summary>Lets the user pick which AI tabs to compare and which tab judges. The main window does the sending.</summary>
     public partial class SynthesizeWindow : Window

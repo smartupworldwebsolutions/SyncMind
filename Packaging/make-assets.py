@@ -30,7 +30,7 @@ def square(size):
 
 def wide(w, h):
     img = gradient(w, h, False); d = ImageDraw.Draw(img)
-    d.text((w / 2, h / 2), "OmniAI Hub", font=font(int(h * 0.23)), fill="white", anchor="mm")
+    d.text((w / 2, h / 2), "SyncMind", font=font(int(h * 0.23)), fill="white", anchor="mm")
     return img
 
 def save(img, name): img.save(os.path.join(out, name), "PNG")

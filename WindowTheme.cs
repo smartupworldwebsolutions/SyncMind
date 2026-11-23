@@ -4,7 +4,7 @@ using System.Text;
 using System.Windows;
 using System.Windows.Interop;
 
-namespace OmniAIHub
+namespace SyncMind
 {
     /// <summary>Colours the Windows title bar to match the app theme, and gives an unpackaged run its own taskbar identity.</summary>
     internal static class WindowTheme
@@ -24,7 +24,7 @@ namespace OmniAIHub
                 // Packaged (Store/MSIX) apps already have an identity; an unpackaged run gets one so Windows shows the right taskbar icon.
                 int len = 0;
                 if (GetCurrentPackageFullName(ref len, null) == 15700 /* APPMODEL_ERROR_NO_PACKAGE */)
-                    SetCurrentProcessExplicitAppUserModelID("Smartupworld.OmniAIHub");
+                    SetCurrentProcessExplicitAppUserModelID("Smartupworld.SyncMind");
             }
             catch { }
             EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,

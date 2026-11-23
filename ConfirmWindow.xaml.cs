@@ -1,6 +1,6 @@
 using System.Windows;
 
-namespace OmniAIHub
+namespace SyncMind
 {
     /// <summary>Small dark Yes/No style question box (the standard MessageBox ignores our theme).</summary>
     public partial class ConfirmWindow : Window
