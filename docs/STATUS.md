@@ -1,7 +1,7 @@
 ﻿# SyncMind — STATUS (updated 2026-11-24, after Stage 2)
 
 ## RENAMED 2026-11-24: OmniAI Hub -> SyncMind (this repo = smartupworldwebsolutions/syncmind; old repo `omniaihub` is the pre-rename copy, same history)
-Store reservation: name SyncMind, Package/Identity/Name Smartupworld.SyncMind, Publisher CN=A10ED12C-0499-4FBE-8193-87C74DAFC0BB, PublisherDisplayName Smartupworld, Store ID 9N071G9JK9R2, PFN Smartupworld.SyncMind_d7c0160x3szs0. Namespace/exe/csproj/installer are all SyncMind now; data folder moves from %LOCALAPPDATA%\OmniAIHub to \SyncMind on first start (MigrateAppData). Website pages planned: smartupworld.com/syncmind and /syncmind/privacy-policy. Older notes below still say OmniAI Hub / omniaihub (renamed by search-and-replace). Build of the renamed app NOT yet checked.
+Store reservation: name SyncMind, Package/Identity/Name Smartupworld.SyncMind, Publisher CN=A10ED12C-0499-4FBE-8193-87C74DAFC0BB, PublisherDisplayName Smartupworld, Store ID 9N071G9JK9R2, PFN Smartupworld.SyncMind_d7c0160x3szs0. Namespace/exe/csproj/installer are all SyncMind now; data folder moves from %LOCALAPPDATA%\OmniAIHub to \SyncMind on first start (MigrateAppData). Website pages planned: smartupworld.com/syncmind and /syncmind-privacy-policy/. Older notes below still say OmniAI Hub / omniaihub (renamed by search-and-replace). Build of the renamed app NOT yet checked.
 
 - 2026-11-24 Layout pass: ONE top bar (☰ + scrollable AI tabs with ‹ › arrows + ＋ icon on the left; Sync strip + Reload/Sleep/Split/Synthesize/Settings on the right), 💬 New chat button removed, Last Sync Log moved into ☰ menu, bottom Developer bar (status text + 'Developer: Smartupworld' link), Broadcast bar hidden by default (one-time migration SettingsVersion=2), window icon now an embedded resource (Icon="Assets/app.ico") for the taskbar; WFO0003 suppressed on purpose. MinWidth 1260. Builds 0/0; NOT seen on Windows.
 
@@ -49,7 +49,7 @@ Installed Windows desktop app (WPF, .NET 10, WebView2, ONNX). Repo: smartupworld
 ## Next (in order)
 0. User: git pull, dotnet run; test start-up speed, two accounts of the same AI still separate, ⚖ Synthesize. Then MSIX packaging (steps below).
 1. On the PC: git pull, `dotnet run`, quick click-test (tabs, Sync, Settings > About).
-2. Publish pages on smartupworld.com: /syncmind and /syncmind/privacy-policy (not created yet).
+2. Website: /syncmind/ is LIVE (theme template page-syncmind.php). /syncmind-privacy-policy/ is a DRAFT (WP page 50821): Mahmud must say "publish" BEFORE the Store submission, since Partner Center needs the URL to open. Set $sm_store in the theme once the Store listing is live.
 3. Reserve app name in Partner Center; copy Identity Name, Publisher, PublisherDisplayName.
 4. `.\Packaging\build-msix.ps1` (test) then run WACK; fix anything it reports.
 5. `.\Packaging\build-msix.ps1 -Store -IdentityName ... -Publisher ... -PublisherDisplayName ...` and upload the .msix.

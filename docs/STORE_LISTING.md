@@ -96,7 +96,7 @@ SyncMind is an independent desktop application developed by Smartupworld. It is 
 
 ---
 
-## Part 3: Privacy Policy (smartupworld.com/syncmind/privacy-policy)
+## Part 3: Privacy Policy (smartupworld.com/syncmind-privacy-policy/)
 
 ### Privacy Policy for SyncMind
 **Effective Date:** 24 November 2026  

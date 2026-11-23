@@ -6,7 +6,7 @@ namespace SyncMind
         public const string DeveloperName = "Smartupworld";
         public const string Website = "https://smartupworld.com";
         public const string DeveloperPage = "https://smartupworld.com/syncmind";
-        public const string PrivacyPolicy = "https://smartupworld.com/syncmind/privacy-policy";
+        public const string PrivacyPolicy = "https://smartupworld.com/syncmind-privacy-policy/";
         public const string Email = "admin@smartupworld.com";
 
         public static void Open(string target)

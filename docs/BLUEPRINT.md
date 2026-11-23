@@ -5,7 +5,7 @@ Sections last checked against real code: 2026-11-23 after UI Phase A (files read
 1 Overview · 10 Theme & UI · 11 Part 2 features · 2 Storage & packaging rules · 3 Startup & errors · 4 Tabs/WebView · 5 Sync engine · 6 Settings & About · 7 Tray · 8 Packaging · 9 Traps & past mistakes
 
 ## 1 Overview
-WPF app, net10.0-windows10.0.19041.0, WinExe. Packages: Microsoft.Web.WebView2, Microsoft.ML.OnnxRuntime. Namespace SyncMind. Developer: Smartupworld. Pages: https://smartupworld.com/syncmind and /syncmind/privacy-policy.
+WPF app, net10.0-windows10.0.19041.0, WinExe. Packages: Microsoft.Web.WebView2, Microsoft.ML.OnnxRuntime. Namespace SyncMind. Developer: Smartupworld. Pages: https://smartupworld.com/syncmind and /syncmind-privacy-policy/.
 
 ## 2 Storage & packaging rules
 - ALL writable data under %LOCALAPPDATA%\SyncMind (MainWindow.AppDataDir): settings.json, Profiles\<TabId>\ (one WebView2 user-data folder per tab), crash.log. Under MSIX Windows redirects this per-package automatically.
