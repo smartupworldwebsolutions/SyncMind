@@ -36,6 +36,8 @@ namespace OmniAIHub
         public string AccountLabelMode { get; set; } = "name";
         /// <summary>Tab ids ticked as broadcast targets. null = default (first three enabled tabs).</summary>
         public List<string>? BroadcastTabIds { get; set; }
+        /// <summary>Show the slim Broadcast bar at the bottom (Ctrl+B toggles).</summary>
+        public bool ShowBroadcastBar { get; set; } = true;
         public List<AiTabProfile> Tabs { get; set; } = new();
 
         public string LabelFor(AiTabProfile t)

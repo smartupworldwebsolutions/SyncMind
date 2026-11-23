@@ -122,6 +122,7 @@ namespace OmniAIHub
             _brain = new SyncBrainService(AppContext.BaseDirectory);
             RebuildTabsAndDropdowns();
             _uiReady = true;
+            ApplyBroadcastBar();
             UpdateHints();
 
             var enabled = _settings.Tabs.Where(t => t.Enabled).Take(3).ToList();
@@ -373,7 +374,7 @@ namespace OmniAIHub
             {
                 var pill = new System.Windows.Controls.Primitives.ToggleButton
                 {
-                    Style = (Style)FindResource("PillToggle"),
+                    Style = (Style)FindResource("PillToggleSmall"),
                     Content = _settings.DisplayName(tab),
                     Tag = tab.Id,
                     IsChecked = ids.Contains(tab.Id),
@@ -404,22 +405,144 @@ namespace OmniAIHub
             SyncPillsToSettings();
         }
 
-        private void SetAllPills(bool on)
-        {
-            _updatingPills = true;
-            foreach (var b in BroadcastPills.Children.OfType<System.Windows.Controls.Primitives.ToggleButton>())
-                b.IsChecked = on;
-            _updatingPills = false;
-            SyncPillsToSettings();
-        }
-
-        private void BroadcastAll_Click(object sender, RoutedEventArgs e) => SetAllPills(true);
-        private void BroadcastNone_Click(object sender, RoutedEventArgs e) => SetAllPills(false);
-
         private List<AiTabProfile> BroadcastTargets()
         {
             var ids = _settings.BroadcastTabIds ?? new List<string>();
             return _settings.Tabs.Where(t => t.Enabled && ids.Contains(t.Id)).ToList();
+        }
+
+        // ---------- Broadcast bar show / hide ----------
+        private void ApplyBroadcastBar()
+        {
+            BroadcastBar.Visibility = _settings.ShowBroadcastBar ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void SetBroadcastBarVisible(bool visible)
+        {
+            _settings.ShowBroadcastBar = visible;
+            SaveUserSettings();
+            ApplyBroadcastBar();
+            StatusText.Text = visible
+                ? "Broadcast bar shown."
+                : "Broadcast bar hidden. Press Ctrl+B or use the ☰ menu to show it again.";
+            if (visible) PromptBox.Focus();
+        }
+
+        private void ToggleBroadcastBar() => SetBroadcastBarVisible(!_settings.ShowBroadcastBar);
+        private void HideBroadcastButton_Click(object sender, RoutedEventArgs e) => SetBroadcastBarVisible(false);
+
+        private void BroadcastPills_MouseWheel(object sender, MouseWheelEventArgs e)
+        {
+            if (sender is ScrollViewer sv)
+            {
+                sv.ScrollToHorizontalOffset(sv.HorizontalOffset - e.Delta);
+                e.Handled = true;
+            }
+        }
+
+        // ---------- Hamburger menu ----------
+        private void MenuButton_Click(object sender, RoutedEventArgs e)
+        {
+            MainMenu.PlacementTarget = MenuButton;
+            MainMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+            MainMenu.IsOpen = true;
+        }
+
+        private void MenuNewTab_Click(object sender, RoutedEventArgs e) => OpenSettings(true);
+        private void MenuSplit_Click(object sender, RoutedEventArgs e) => SplitViewButton_Click(sender, e);
+        private void MenuBroadcastBar_Click(object sender, RoutedEventArgs e) => ToggleBroadcastBar();
+        private void MenuSettings_Click(object sender, RoutedEventArgs e) => OpenSettings(false);
+        private void MenuDocs_Click(object sender, RoutedEventArgs e) => new DocsWindow { Owner = this }.ShowDialog();
+        private void MenuAbout_Click(object sender, RoutedEventArgs e) => new AboutWindow { Owner = this }.ShowDialog();
+
+        // ---------- Keyboard shortcuts ----------
+        // Ctrl+B bar, Ctrl+T new AI tab, Ctrl+Shift+S split view, Ctrl+1..9 pick tab, Ctrl+Tab / Ctrl+Shift+Tab next/previous tab.
+        private Action? ShortcutFor(Key key, ModifierKeys mods)
+        {
+            bool ctrl = (mods & ModifierKeys.Control) != 0;
+            bool shift = (mods & ModifierKeys.Shift) != 0;
+            bool alt = (mods & ModifierKeys.Alt) != 0;
+            if (!ctrl || alt) return null;
+
+            if (key == Key.B && !shift) return ToggleBroadcastBar;
+            if (key == Key.T && !shift) return () => OpenSettings(true);
+            if (key == Key.S && shift) return () => SplitViewButton_Click(this, new RoutedEventArgs());
+            if (key == Key.Tab) { int dir = shift ? -1 : 1; return () => CycleTab(dir); }
+            if (!shift)
+            {
+                int n = key >= Key.D1 && key <= Key.D9 ? key - Key.D1
+                      : key >= Key.NumPad1 && key <= Key.NumPad9 ? key - Key.NumPad1 : -1;
+                if (n >= 0) return () => SelectTabByIndex(n);
+            }
+            return null;
+        }
+
+        private void SelectTabByIndex(int index)
+        {
+            if (index >= 0 && index < ProviderTabs.Items.Count) ProviderTabs.SelectedIndex = index;
+        }
+
+        private void CycleTab(int direction)
+        {
+            int n = ProviderTabs.Items.Count;
+            if (n < 2) return;
+            ProviderTabs.SelectedIndex = (ProviderTabs.SelectedIndex + direction + n) % n;
+        }
+
+        private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            var key = e.Key == Key.System ? e.SystemKey : e.Key;
+            var action = ShortcutFor(key, Keyboard.Modifiers);
+            if (action == null) return;
+            e.Handled = true;
+            Dispatcher.BeginInvoke(action);
+        }
+
+        // Keys pressed while an AI web page has focus never reach WPF, so a tiny script in every page reports our
+        // shortcut keys back to the app (and stops the page from also reacting to them).
+        private const string ShortcutScript = @"
+(function () {
+  if (window.__omniKeys) return; window.__omniKeys = true;
+  window.addEventListener('keydown', function (e) {
+    if (!e.ctrlKey || e.altKey || e.metaKey) return;
+    var c = e.code, hit = false;
+    if (!e.shiftKey && (c === 'KeyB' || c === 'KeyT' || /^(Digit|Numpad)[1-9]$/.test(c))) hit = true;
+    if (e.shiftKey && c === 'KeyS') hit = true;
+    if (c === 'Tab') hit = true;
+    if (!hit) return;
+    e.preventDefault(); e.stopPropagation();
+    try { window.chrome.webview.postMessage('omni:' + c + ':' + (e.shiftKey ? '1' : '0')); } catch (x) { }
+  }, true);
+})();";
+
+        private async Task InstallShortcutBridgeAsync(WebView2 view)
+        {
+            try
+            {
+                await view.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(ShortcutScript);
+                view.CoreWebView2.WebMessageReceived += (_, a) =>
+                {
+                    string? msg = null;
+                    try { msg = a.TryGetWebMessageAsString(); } catch { }
+                    if (msg == null || !msg.StartsWith("omni:", StringComparison.Ordinal)) return;
+                    var parts = msg.Split(':');
+                    if (parts.Length < 3) return;
+                    var action = ShortcutFor(KeyFromCode(parts[1]), ModifierKeys.Control | (parts[2] == "1" ? ModifierKeys.Shift : ModifierKeys.None));
+                    if (action != null) Dispatcher.BeginInvoke(action);
+                };
+            }
+            catch { }
+        }
+
+        private static Key KeyFromCode(string code)
+        {
+            if (code == "KeyB") return Key.B;
+            if (code == "KeyT") return Key.T;
+            if (code == "KeyS") return Key.S;
+            if (code == "Tab") return Key.Tab;
+            if (code.Length == 6 && code.StartsWith("Digit") && char.IsDigit(code[5])) return Key.D0 + (code[5] - '0');
+            if (code.Length == 7 && code.StartsWith("Numpad") && char.IsDigit(code[6])) return Key.NumPad0 + (code[6] - '0');
+            return Key.None;
         }
 
         // ---------- Prompt box ----------
@@ -453,11 +576,11 @@ namespace OmniAIHub
             var targets = BroadcastTargets();
             bool hasText = !string.IsNullOrWhiteSpace(PromptBox.Text);
             if (targets.Count == 0)
-                BroadcastHint.Text = "Tick at least one AI above first.";
+                SendButton.ToolTip = "Tick at least one AI above first.";
             else
             {
                 string who = JoinNames(targets.Select(t => _settings.DisplayName(t)));
-                BroadcastHint.Text = hasText
+                SendButton.ToolTip = hasText
                     ? $"Ready - will send to {targets.Count} AI{(targets.Count == 1 ? "" : "s")}: {who}"
                     : $"Type a prompt above. It will go to {targets.Count} AI{(targets.Count == 1 ? "" : "s")}: {who}";
             }
@@ -468,18 +591,18 @@ namespace OmniAIHub
             bool last = (SelectedTag(SyncModeCombo) ?? "last") == "last";
             string what = last ? "last reply" : "last 8 messages";
             if (src == null)
-                SyncHint.Text = "Pick which AI to copy from.";
+                SyncNowButton.ToolTip = "Pick which AI to copy from.";
             else if (dstTag == "all")
-                SyncHint.Text = $"Ready - will copy {_settings.DisplayName(src)}'s {what} into every other loaded AI";
+                SyncNowButton.ToolTip = $"Ready - will copy {_settings.DisplayName(src)}'s {what} into every other loaded AI";
             else if (dst == null)
-                SyncHint.Text = "Add a second AI tab to relay replies between AIs.";
+                SyncNowButton.ToolTip = "Add a second AI tab to relay replies between AIs.";
             else
-                SyncHint.Text = $"Ready - will copy {_settings.DisplayName(src)}'s {what} into {_settings.DisplayName(dst)}" +
+                SyncNowButton.ToolTip = $"Ready - will copy {_settings.DisplayName(src)}'s {what} into {_settings.DisplayName(dst)}" +
                                 (_settings.AutoSendOnSync ? "" : " (you press Send there)");
         }
 
-        private void BroadcastSay(string message) { StatusText.Text = message; BroadcastHint.Text = message; }
-        private void SyncSay(string message) { StatusText.Text = message; SyncHint.Text = message; }
+        private void BroadcastSay(string message) { StatusText.Text = message; }
+        private void SyncSay(string message) { StatusText.Text = message; }
 
         private void TabItem_Drop(object sender, System.Windows.DragEventArgs e)
         {
@@ -517,6 +640,7 @@ namespace OmniAIHub
                 Directory.CreateDirectory(profilePath);
                 var env = await CoreWebView2Environment.CreateAsync(userDataFolder: profilePath);
                 await view.EnsureCoreWebView2Async(env);
+                await InstallShortcutBridgeAsync(view);
 
                 view.CoreWebView2.SourceChanged += (_, _) =>
                 {
@@ -664,6 +788,7 @@ namespace OmniAIHub
                 _settings = dlg.ResultSettings;
                 SaveUserSettings();
                 RebuildTabsAndDropdowns();
+                ApplyBroadcastBar();
                 StatusText.Text = "Settings & AI tabs updated.";
             }
         }

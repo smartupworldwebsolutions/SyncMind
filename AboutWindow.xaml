@@ -1,0 +1,18 @@
+<Window x:Class="OmniAIHub.AboutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="About OmniAI Hub" Width="460" Height="360" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" Background="#0F1117" Foreground="#F3F4F6">
+  <StackPanel Margin="28,24">
+    <TextBlock Text="OmniAI Hub" FontSize="26" FontWeight="Bold" Foreground="#FFFFFF" />
+    <TextBlock x:Name="VersionText" Text="Version" Foreground="#9CA3AF" Margin="0,2,0,14" />
+    <TextBlock Text="Multi-AI chat and sync workspace. Use many AI websites and accounts in one window, send one prompt to several AIs, and relay a reply from one AI to another." Foreground="#D1D5DB" TextWrapping="Wrap" Margin="0,0,0,14" />
+    <TextBlock Text="Developer: Smartupworld" FontSize="14" FontWeight="SemiBold" Foreground="#A5B4FC" Margin="0,0,0,12" />
+    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+      <Button Content="🌐 Developer Page" AutomationProperties.Name="Open developer page" ToolTip="smartupworld.com/omni-ai-hub" Style="{StaticResource DarkButton}" Margin="0,0,8,0" Click="DeveloperPage_Click" />
+      <Button Content="🔒 Privacy Policy" AutomationProperties.Name="Open privacy policy" ToolTip="smartupworld.com/omni-ai-hub/privacy-policy" Style="{StaticResource DarkButton}" Click="PrivacyPolicy_Click" />
+    </StackPanel>
+    <Button Content="📂 Open Data Folder" AutomationProperties.Name="Open data folder" ToolTip="Where your tabs, logins and settings are stored on this PC" HorizontalAlignment="Left" Style="{StaticResource DarkButton}" Margin="0,0,0,18" Click="DataFolder_Click" />
+    <Button Content="Close" AutomationProperties.Name="Close" HorizontalAlignment="Right" Width="90" Style="{StaticResource AccentButton}" IsDefault="True" IsCancel="True" Click="Close_Click" />
+  </StackPanel>
+</Window>

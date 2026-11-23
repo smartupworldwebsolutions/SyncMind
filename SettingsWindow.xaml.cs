@@ -23,6 +23,7 @@ namespace OmniAIHub
                 AutoSendOnSync = current.AutoSendOnSync,
                 AutoSwitchTabOnSync = current.AutoSwitchTabOnSync,
                 MaxSyncChars = current.MaxSyncChars > 0 ? current.MaxSyncChars : 14000,
+                ShowBroadcastBar = current.ShowBroadcastBar,
                 AccountLabelMode = current.AccountLabelMode == "email" ? "email" : "name",
                 BroadcastTabIds = current.BroadcastTabIds == null ? null : new System.Collections.Generic.List<string>(current.BroadcastTabIds)
             };
@@ -45,6 +46,7 @@ namespace OmniAIHub
             TabsListBox.ItemsSource = _tabs;
             MinimizeToTrayBox.IsChecked = ResultSettings.MinimizeToTray;
             HideOnCloseBox.IsChecked = ResultSettings.HideOnClose;
+            ShowBroadcastBarBox.IsChecked = ResultSettings.ShowBroadcastBar;
             AutoSendSyncBox.IsChecked = ResultSettings.AutoSendOnSync;
             AutoSwitchTabBox.IsChecked = ResultSettings.AutoSwitchTabOnSync;
             MaxCharsBox.Text = ResultSettings.MaxSyncChars.ToString();
@@ -168,12 +170,12 @@ namespace OmniAIHub
 
         private void OpenDeveloperPage_Click(object sender, RoutedEventArgs e)
         {
-            try { Process.Start(new ProcessStartInfo { FileName = "https://smartupworld.com/omni-ai-hub", UseShellExecute = true }); } catch { }
+            AppLinks.Open(AppLinks.DeveloperPage);
         }
 
         private void OpenPrivacyPolicy_Click(object sender, RoutedEventArgs e)
         {
-            try { Process.Start(new ProcessStartInfo { FileName = "https://smartupworld.com/omni-ai-hub/privacy-policy", UseShellExecute = true }); } catch { }
+            AppLinks.Open(AppLinks.PrivacyPolicy);
         }
 
         private void OpenDataFolder_Click(object sender, RoutedEventArgs e)
@@ -185,6 +187,7 @@ namespace OmniAIHub
         {
             ResultSettings.MinimizeToTray = MinimizeToTrayBox.IsChecked == true;
             ResultSettings.HideOnClose = HideOnCloseBox.IsChecked == true;
+            ResultSettings.ShowBroadcastBar = ShowBroadcastBarBox.IsChecked == true;
             ResultSettings.AutoSendOnSync = AutoSendSyncBox.IsChecked == true;
             ResultSettings.AutoSwitchTabOnSync = AutoSwitchTabBox.IsChecked == true;
             ResultSettings.MaxSyncChars = int.TryParse(MaxCharsBox.Text, out int c) && c >= 2000 ? c : 14000;

@@ -2,10 +2,11 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="OmniAI Hub - Multi-AI Chat &amp; Sync Workspace"
-        Height="860" Width="1420" MinWidth="980" MinHeight="620"
-        Background="#0F1117" Foreground="#F3F4F6">
+        Height="860" Width="1420" MinWidth="1000" MinHeight="600"
+        Background="#0F1117" Foreground="#F3F4F6"
+        PreviewKeyDown="Window_PreviewKeyDown">
 
-  <Grid Margin="10">
+  <Grid Margin="8">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
@@ -13,24 +14,53 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <!-- Top bar: status on the left, tab tools on the right -->
-    <Border Grid.Row="0" Background="#161925" BorderBrush="#262B3D" BorderThickness="1" CornerRadius="8" Padding="10,7" Margin="0,0,0,8">
+    <!-- Top bar: menu, sync strip, status, tab tools -->
+    <Border Grid.Row="0" Background="#161925" BorderBrush="#262B3D" BorderThickness="1" CornerRadius="8" Padding="8,5" Margin="0,0,0,6">
       <DockPanel>
+        <Button x:Name="MenuButton" AutomationProperties.Name="Main menu" DockPanel.Dock="Left" Content="☰" FontSize="16" ToolTip="Menu" Style="{StaticResource DarkButton}" Padding="11,3" Margin="0,0,10,0" Click="MenuButton_Click">
+          <Button.ContextMenu>
+            <ContextMenu x:Name="MainMenu">
+              <MenuItem Header="➕  New AI Tab" InputGestureText="Ctrl+T" Click="MenuNewTab_Click" />
+              <MenuItem Header="◫  Toggle Split View" InputGestureText="Ctrl+Shift+S" Click="MenuSplit_Click" />
+              <MenuItem Header="📡  Show / Hide Broadcast Bar" InputGestureText="Ctrl+B" Click="MenuBroadcastBar_Click" />
+              <Separator />
+              <MenuItem Header="⚙  Settings" Click="MenuSettings_Click" />
+              <MenuItem Header="📖  Documentation &amp; Shortcuts" Click="MenuDocs_Click" />
+              <MenuItem Header="ℹ  About OmniAI Hub" Click="MenuAbout_Click" />
+            </ContextMenu>
+          </Button.ContextMenu>
+        </Button>
+
         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
-          <Button x:Name="ReloadTabButton" AutomationProperties.Name="Reload active tab" Content="↻ Reload" ToolTip="Reload the AI page shown in the active tab" Style="{StaticResource DarkButton}" Margin="0,0,5,0" Click="ReloadTabButton_Click" />
-          <Button x:Name="NewChatButton" AutomationProperties.Name="Start a new chat in active tab" Content="＋ New chat" ToolTip="Open a fresh, empty chat in the active tab" Style="{StaticResource DarkButton}" Margin="0,0,5,0" Click="NewChatButton_Click" />
-          <Button x:Name="SleepTabButton" AutomationProperties.Name="Put active tab to sleep" Content="💤 Sleep tab" ToolTip="Unload the active tab to free memory. Switch back to wake it." Style="{StaticResource DarkButton}" Margin="0,0,5,0" Click="SleepTabButton_Click" />
-          <Button x:Name="SplitViewButton" AutomationProperties.Name="Toggle split view" Content="◫ Split view" ToolTip="Show two AIs side by side" Style="{StaticResource DarkButton}" Margin="0,0,5,0" Click="SplitViewButton_Click" />
-          <Button x:Name="SyncLogButton" AutomationProperties.Name="Show sync log" Content="📜 Sync log" ToolTip="Show the text that was last synced" Style="{StaticResource DarkButton}" Margin="0,0,5,0" Click="SyncLogButton_Click" />
-          <Button x:Name="SettingsButton" AutomationProperties.Name="Open settings" Content="⚙ Settings" ToolTip="Settings, AI tabs and accounts" Style="{StaticResource DarkButton}" Click="SettingsButton_Click" />
+          <Button x:Name="ReloadTabButton" AutomationProperties.Name="Reload active tab" Content="↻" ToolTip="Reload the page in the active tab" Style="{StaticResource DarkButton}" Padding="10,4" Margin="0,0,4,0" Click="ReloadTabButton_Click" />
+          <Button x:Name="NewChatButton" AutomationProperties.Name="Start a new chat in active tab" Content="💬" ToolTip="New chat - open a fresh, empty chat in the active tab" Style="{StaticResource DarkButton}" Padding="10,4" Margin="0,0,4,0" Click="NewChatButton_Click" />
+          <Button x:Name="SleepTabButton" AutomationProperties.Name="Put active tab to sleep" Content="💤" ToolTip="Sleep tab - unload the active tab to free memory (switch back to wake it)" Style="{StaticResource DarkButton}" Padding="10,4" Margin="0,0,4,0" Click="SleepTabButton_Click" />
+          <Button x:Name="SplitViewButton" AutomationProperties.Name="Toggle split view" Content="◫" ToolTip="Split view - show two AIs side by side (Ctrl+Shift+S)" Style="{StaticResource DarkButton}" Padding="10,4" Margin="0,0,4,0" Click="SplitViewButton_Click" />
+          <Button x:Name="SyncLogButton" AutomationProperties.Name="Show sync log" Content="📜" ToolTip="Sync log - show the text that was last synced" Style="{StaticResource DarkButton}" Padding="10,4" Margin="0,0,4,0" Click="SyncLogButton_Click" />
+          <Button x:Name="SettingsButton" AutomationProperties.Name="Settings" Content="⚙" FontSize="15" ToolTip="Settings" Style="{StaticResource DarkButton}" Padding="10,3" Click="SettingsButton_Click" />
         </StackPanel>
-        <TextBlock x:Name="StatusText" Text="OmniAI Hub - Loading workspace..." VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#C7D2FE" TextTrimming="CharacterEllipsis" Margin="0,0,12,0" />
+
+        <!-- Sync strip: copy a reply from one AI into another -->
+        <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+          <TextBlock Text="Sync from" Foreground="#9CA3AF" VerticalAlignment="Center" Margin="0,0,6,0" ToolTip="Take an AI's reply and paste it into another AI" />
+          <ComboBox x:Name="SourceProviderCombo" AutomationProperties.Name="Sync from AI" Width="165" ToolTip="The AI whose reply will be copied" SelectionChanged="SyncSelection_Changed" />
+          <Button x:Name="SwapButton" AutomationProperties.Name="Swap From and To" Content="⇄" ToolTip="Swap the two AIs" Style="{StaticResource DarkButton}" Height="30" Padding="9,0" Margin="5,0,5,0" Click="SwapButton_Click" />
+          <TextBlock Text="to" Foreground="#9CA3AF" VerticalAlignment="Center" Margin="0,0,6,0" />
+          <ComboBox x:Name="TargetProviderCombo" AutomationProperties.Name="Sync to AI" Width="165" ToolTip="The AI that will receive the copied text" SelectionChanged="SyncSelection_Changed" />
+          <ComboBox x:Name="SyncModeCombo" AutomationProperties.Name="What to copy" Width="120" SelectedIndex="0" Margin="8,0,8,0" ToolTip="What to copy: only the last reply, or the last 8 messages for more context" SelectionChanged="SyncSelection_Changed">
+            <ComboBoxItem Content="Last reply" Tag="last" />
+            <ComboBoxItem Content="Recent 8 msgs" Tag="context" />
+          </ComboBox>
+          <Button x:Name="SyncNowButton" AutomationProperties.Name="Sync reply now" Content="⚡ Sync" ToolTip="Copies the latest reply from the 'from' AI and pastes it into the 'to' AI" Style="{StaticResource AccentButton}" Padding="14,5" Margin="0,0,12,0" Click="SyncNowButton_Click" />
+        </StackPanel>
+
+        <TextBlock x:Name="StatusText" Text="OmniAI Hub - Loading workspace..." VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#C7D2FE" TextTrimming="CharacterEllipsis" MinWidth="0" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
       </DockPanel>
     </Border>
 
     <!-- AI tab strip -->
-    <DockPanel Grid.Row="1" Margin="0,0,0,4">
-      <Button x:Name="QuickAddAiButton" AutomationProperties.Name="Add AI or account" DockPanel.Dock="Right" VerticalAlignment="Top" Content="＋ Add AI" ToolTip="Add another AI website or a second account of the same AI" Style="{StaticResource DarkButton}" Padding="12,7" Margin="8,0,0,0" Click="QuickAddAiButton_Click" />
+    <DockPanel Grid.Row="1" Margin="0,0,0,2">
+      <Button x:Name="QuickAddAiButton" AutomationProperties.Name="Add AI or account" DockPanel.Dock="Right" VerticalAlignment="Top" Content="＋ Add AI" ToolTip="Add another AI website or a second account of the same AI (Ctrl+T)" Style="{StaticResource DarkButton}" Padding="12,7" Margin="8,0,0,0" Click="QuickAddAiButton_Click" />
       <TabControl x:Name="ProviderTabs" AutomationProperties.Name="AI tabs" Background="#0F1117" BorderThickness="0" Padding="0" SelectionChanged="ProviderTabs_SelectionChanged" />
     </DockPanel>
 
@@ -48,69 +78,20 @@
       </Grid>
     </Border>
 
-    <!-- Bottom: two clearly separated tools -->
-    <Border Grid.Row="3" Background="#161925" BorderBrush="#262B3D" BorderThickness="1" CornerRadius="8" Padding="14,12" Margin="0,8,0,0">
-      <Grid>
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="3*" />
-          <ColumnDefinition Width="Auto" />
-          <ColumnDefinition Width="2.2*" MinWidth="470" />
-        </Grid.ColumnDefinitions>
-
-        <!-- 1. Broadcast -->
-        <StackPanel Grid.Column="0">
-          <TextBlock Text="①  Send a prompt to AIs  (Broadcast)" FontSize="14" FontWeight="Bold" Foreground="#FFFFFF" />
-          <TextBlock Text="Type one message and send it to every AI ticked below, all at once." Foreground="#9CA3AF" FontSize="12" Margin="0,2,0,8" />
-          <DockPanel Margin="0,0,0,2">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
-              <Button x:Name="BroadcastAllButton" AutomationProperties.Name="Tick all AIs" Content="All" ToolTip="Tick every AI tab" Style="{StaticResource DarkButton}" Padding="9,3" Margin="6,0,4,0" Click="BroadcastAll_Click" />
-              <Button x:Name="BroadcastNoneButton" AutomationProperties.Name="Untick all AIs" Content="None" ToolTip="Untick every AI tab" Style="{StaticResource DarkButton}" Padding="9,3" Click="BroadcastNone_Click" />
-            </StackPanel>
-            <WrapPanel x:Name="BroadcastPills" />
-          </DockPanel>
-          <Grid>
-            <TextBox x:Name="PromptBox" AutomationProperties.Name="Prompt to broadcast" Background="#0F1117" Foreground="#FFFFFF" CaretBrush="#A5B4FC" BorderBrush="#2E3448" Padding="10,7" MinHeight="40" MaxHeight="110" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" TextChanged="PromptBox_TextChanged" PreviewKeyDown="PromptBox_PreviewKeyDown" />
-            <TextBlock x:Name="PromptPlaceholder" Text="Type your prompt here…   (Ctrl+Enter sends it)" Foreground="#6B7280" IsHitTestVisible="False" Margin="12,9,0,0" VerticalAlignment="Top" />
-          </Grid>
-          <DockPanel Margin="0,8,0,0">
-            <Button x:Name="SendButton" AutomationProperties.Name="Broadcast prompt to ticked AIs" DockPanel.Dock="Left" Content="📡 Broadcast Prompt" ToolTip="Sends the message typed above to all ticked AI tabs at once" Style="{StaticResource AccentButton}" Padding="16,8" Click="SendButton_Click" />
-            <TextBlock x:Name="BroadcastHint" Foreground="#C7D2FE" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" Margin="12,0,0,0" />
-          </DockPanel>
-        </StackPanel>
-
-        <Border Grid.Column="1" Width="1" Background="#2E3448" Margin="16,0" />
-
-        <!-- 2. Sync -->
-        <StackPanel Grid.Column="2">
-          <TextBlock Text="②  Relay a reply between AIs  (Sync)" FontSize="14" FontWeight="Bold" Foreground="#FFFFFF" />
-          <TextBlock Text="Take an answer from one AI and paste it into another AI." Foreground="#9CA3AF" FontSize="12" Margin="0,2,0,8" />
-          <Grid>
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-              <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0">
-              <TextBlock Text="Copy from" Foreground="#9CA3AF" FontSize="11" Margin="0,0,0,2" />
-              <ComboBox x:Name="SourceProviderCombo" AutomationProperties.Name="Sync from AI" ToolTip="The AI whose reply will be copied" SelectionChanged="SyncSelection_Changed" />
-            </StackPanel>
-            <Button x:Name="SwapButton" AutomationProperties.Name="Swap From and To" Grid.Column="1" Content="⇄" ToolTip="Swap: copy from the other AI instead" Style="{StaticResource DarkButton}" VerticalAlignment="Bottom" Height="30" Padding="10,0" Margin="6,0,6,0" Click="SwapButton_Click" />
-            <StackPanel Grid.Column="2">
-              <TextBlock Text="Paste into" Foreground="#9CA3AF" FontSize="11" Margin="0,0,0,2" />
-              <ComboBox x:Name="TargetProviderCombo" AutomationProperties.Name="Sync to AI" ToolTip="The AI that will receive the copied text" SelectionChanged="SyncSelection_Changed" />
-            </StackPanel>
-          </Grid>
-          <TextBlock Text="What to copy" Foreground="#9CA3AF" FontSize="11" Margin="0,8,0,2" />
-          <ComboBox x:Name="SyncModeCombo" AutomationProperties.Name="Sync mode" SelectedIndex="0" ToolTip="Last reply only, or the last 8 messages for more context" SelectionChanged="SyncSelection_Changed">
-            <ComboBoxItem Content="Last reply only" Tag="last" />
-            <ComboBoxItem Content="Recent 8 messages (more context)" Tag="context" />
-          </ComboBox>
-          <DockPanel Margin="0,10,0,0">
-            <Button x:Name="SyncNowButton" AutomationProperties.Name="Sync reply now" DockPanel.Dock="Left" Content="⚡ Sync Reply Now" ToolTip="Copies the latest reply from the 'Copy from' AI tab and pastes it into the 'Paste into' AI tab" Style="{StaticResource AccentButton}" Padding="16,8" Click="SyncNowButton_Click" />
-            <TextBlock x:Name="SyncHint" Foreground="#C7D2FE" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" Margin="12,0,0,0" />
-          </DockPanel>
-        </StackPanel>
-      </Grid>
+    <!-- Bottom: one slim Broadcast row (hide with the arrow, Ctrl+B, or in Settings) -->
+    <Border x:Name="BroadcastBar" Grid.Row="3" Background="#161925" BorderBrush="#262B3D" BorderThickness="1" CornerRadius="8" Padding="8,5" Margin="0,6,0,0">
+      <DockPanel>
+        <Button x:Name="HideBroadcastButton" AutomationProperties.Name="Hide broadcast bar" DockPanel.Dock="Right" Content="▾" ToolTip="Hide this bar (Ctrl+B or the ☰ menu shows it again)" Style="{StaticResource DarkButton}" Padding="10,4" Margin="6,0,0,0" Click="HideBroadcastButton_Click" />
+        <Button x:Name="SendButton" AutomationProperties.Name="Broadcast prompt to ticked AIs" DockPanel.Dock="Right" Content="📡 Broadcast" ToolTip="Sends the message typed here to all ticked AI tabs at once" Style="{StaticResource AccentButton}" Padding="14,5" Margin="8,0,0,0" Click="SendButton_Click" />
+        <TextBlock DockPanel.Dock="Left" Text="📡 Broadcast to" Foreground="#FFFFFF" FontWeight="SemiBold" VerticalAlignment="Center" Margin="2,0,8,0" ToolTip="Send one message to every AI you tick" />
+        <ScrollViewer DockPanel.Dock="Left" MaxWidth="460" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" PreviewMouseWheel="BroadcastPills_MouseWheel" VerticalAlignment="Center" Margin="0,0,8,0">
+          <StackPanel x:Name="BroadcastPills" Orientation="Horizontal" />
+        </ScrollViewer>
+        <Grid>
+          <TextBox x:Name="PromptBox" AutomationProperties.Name="Prompt to broadcast" Background="#0F1117" Foreground="#FFFFFF" CaretBrush="#A5B4FC" BorderBrush="#2E3448" Padding="8,5" MinHeight="32" MaxHeight="96" VerticalContentAlignment="Center" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" TextChanged="PromptBox_TextChanged" PreviewKeyDown="PromptBox_PreviewKeyDown" />
+          <TextBlock x:Name="PromptPlaceholder" Text="Type a prompt for the ticked AIs…   (Ctrl+Enter sends)" Foreground="#6B7280" IsHitTestVisible="False" Margin="10,0,0,0" VerticalAlignment="Center" />
+        </Grid>
+      </DockPanel>
     </Border>
   </Grid>
 </Window>

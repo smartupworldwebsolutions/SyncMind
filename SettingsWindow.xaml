@@ -34,6 +34,7 @@
       <StackPanel x:Name="GeneralPanel" Grid.Row="0" Visibility="Visible">
         <TextBlock Text="General &amp; System Tray" FontSize="18" FontWeight="SemiBold" Foreground="#FFFFFF" Margin="0,0,0,16" />
         <CheckBox x:Name="MinimizeToTrayBox" Content="Minimize to notification tray instead of taskbar" Foreground="#E5E7EB" FontSize="14" Margin="0,0,0,12" />
+        <CheckBox x:Name="ShowBroadcastBarBox" Content="Show the bottom Broadcast bar  (Ctrl+B toggles it)" Foreground="#E5E7EB" FontSize="14" Margin="0,0,0,12" />
         <CheckBox x:Name="HideOnCloseBox" Content="Hide to notification tray when clicking Close (X)" Foreground="#E5E7EB" FontSize="14" Margin="0,0,0,12" />
       </StackPanel>
 
