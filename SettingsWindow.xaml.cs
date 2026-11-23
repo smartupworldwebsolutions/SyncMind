@@ -1,3 +1,15 @@
+using Brush = System.Windows.Media.Brush;
+using Brushes = System.Windows.Media.Brushes;
+using Color = System.Windows.Media.Color;
+using ColorConverter = System.Windows.Media.ColorConverter;
+using Orientation = System.Windows.Controls.Orientation;
+using Cursors = System.Windows.Input.Cursors;
+using RadioButton = System.Windows.Controls.RadioButton;
+using Button = System.Windows.Controls.Button;
+using ComboBox = System.Windows.Controls.ComboBox;
+using TextBox = System.Windows.Controls.TextBox;
+using Cursor = System.Windows.Input.Cursor;
+
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -7,6 +19,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 
 namespace OmniAIHub
 {
@@ -18,6 +31,9 @@ namespace OmniAIHub
         private readonly Func<string, Task<string>>? _clearCache;
         private readonly HashSet<string> _savedIds;
         private bool _loadingDetails;
+        private readonly string _origTheme, _origAccent; private readonly int _origScale;
+        private string _theme, _accent; private int _scale;
+        private bool _saved;
 
         public AppUserSettings ResultSettings { get; private set; }
 
@@ -44,6 +60,7 @@ namespace OmniAIHub
                 ShowBroadcastBar = current.ShowBroadcastBar,
                 SettingsVersion = current.SettingsVersion,
                 LayoutMode = current.LayoutMode == "compact" ? "compact" : "default",
+                ThemeName = current.ThemeName, AccentName = current.AccentName, UiScalePercent = current.UiScalePercent,
                 SkipCloseConfirmForUnloaded = current.SkipCloseConfirmForUnloaded,
                 PreloadTabsInBackground = current.PreloadTabsInBackground,
                 ClosedTabIds = new List<string>(current.ClosedTabIds ?? new List<string>()),
@@ -72,11 +89,13 @@ namespace OmniAIHub
             MaxCharsBox.Text = ResultSettings.MaxSyncChars.ToString();
             LabelModeCombo.SelectedIndex = ResultSettings.AccountLabelMode == "email" ? 1 : 0;
             ShowDetails(null);
+            _theme = _origTheme = current.ThemeName; _accent = _origAccent = current.AccentName; _scale = _origScale = current.UiScalePercent;
+            BuildDesignPickers();
+            Closed += (_, _) => { if (!_saved) ThemeManager.Apply(_origTheme, _origAccent, _origScale); };   // Cancel = undo the live preview
 
             if (openProvidersTab)
             {
                 ShowPanel(ProvidersPanel);
-                NewAiNameBox.Focus();
             }
             else ShowPanel(GeneralPanel);
         }
@@ -87,6 +106,7 @@ namespace OmniAIHub
             ProvidersPanel.Visibility = panel == ProvidersPanel ? Visibility.Visible : Visibility.Collapsed;
             SyncPanel.Visibility = panel == SyncPanel ? Visibility.Visible : Visibility.Collapsed;
             DesignPanel.Visibility = panel == DesignPanel ? Visibility.Visible : Visibility.Collapsed;
+            if (panel == DesignPanel) BuildDotColours();
         }
 
         private void NavGeneral_Click(object sender, RoutedEventArgs e) => ShowPanel(GeneralPanel);
@@ -103,7 +123,6 @@ namespace OmniAIHub
             DetailsGrid.IsEnabled = t != null;
             NameBox.Text = t?.Name ?? "";
             UrlBox.Text = t?.Url ?? "";
-            AccentBox.Text = t?.AccentColor ?? "";
             AccountNameBox.Text = t?.AccountName ?? "";
             AccountEmailBox.Text = t?.AccountEmail ?? "";
             InputSelBox.Text = t?.InputSelector ?? "";
@@ -126,7 +145,6 @@ namespace OmniAIHub
             if (_loadingDetails || TabsListBox.SelectedItem is not AiTabProfile t) return;
             if (!string.IsNullOrWhiteSpace(NameBox.Text)) t.Name = NameBox.Text.Trim();
             t.Url = UrlBox.Text.Trim();
-            t.AccentColor = AccentBox.Text.Trim();
             t.AccountName = AccountNameBox.Text.Trim();
             t.AccountEmail = AccountEmailBox.Text.Trim();
             t.InputSelector = InputSelBox.Text.Trim();
@@ -211,35 +229,90 @@ namespace OmniAIHub
             if (_openDevTools != null) Info(await _openDevTools(t.Id));
         }
 
-        private void AddCustomAi_Click(object sender, RoutedEventArgs e)
+        private void AddAi_Click(object sender, RoutedEventArgs e)
         {
-            string name = NewAiNameBox.Text.Trim();
-            string url = NewAiUrlBox.Text.Trim();
-            if (string.IsNullOrWhiteSpace(name) || url.Length < 9) { Info("Type a name and a web address first."); return; }
-            if (!url.StartsWith("http", StringComparison.OrdinalIgnoreCase)) url = "https://" + url;
-            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || (uri.Scheme != "https" && uri.Scheme != "http"))
+            var dlg = new AddAiWindow(_tabs) { Owner = this };
+            if (dlg.ShowDialog() != true || dlg.Result.Count == 0) return;
+            foreach (var t in dlg.Result) _tabs.Add(t);
+            TabsListBox.SelectedItem = dlg.Result[^1];
+            TabsListBox.ScrollIntoView(dlg.Result[^1]);
+            Info($"Added {dlg.Result.Count} AI tab{(dlg.Result.Count == 1 ? "" : "s")}. Press Save & Apply, then sign in inside the tab (it opens ready for login).");
+        }
+
+        // ---------- Design: themes, accent, text size, dot colours ----------
+        private static System.Windows.Media.Brush B(string hex) => new SolidColorBrush((System.Windows.Media.Color)ColorConverter.ConvertFromString(hex));
+
+        private void Preview() => ThemeManager.Apply(_theme, _accent, _scale);
+
+        private void BuildDesignPickers()
+        {
+            ThemePanel.Children.Clear();
+            foreach (var th in ThemeManager.Themes)
             {
-                Info("That web address does not look right.");
-                return;
+                var sw = new StackPanel { Orientation = Orientation.Horizontal };
+                sw.Children.Add(new Border { Width = 34, Height = 22, CornerRadius = new CornerRadius(4), Margin = new Thickness(0, 0, 8, 0), Background = B(ThemeManager.PreviewBg(th)),
+                    BorderBrush = B(ThemeManager.PreviewPanel(th)), BorderThickness = new Thickness(5, 5, 0, 0) });
+                sw.Children.Add(new TextBlock { Text = th.Label, VerticalAlignment = VerticalAlignment.Center });
+                var b = new RadioButton { GroupName = "Theme", Content = sw, Margin = new Thickness(0, 0, 16, 8), Foreground = Brushes.White, IsChecked = th.Id == _theme, Width = 190, Tag = th.Id };
+                b.Checked += (_, _) => { _theme = th.Id; Preview(); };
+                ThemePanel.Children.Add(b);
             }
 
-            string pType = DefaultProviders.DetectType(url);
-            var d = DefaultProviders.DefaultFor(pType);
-            var tab = new AiTabProfile
+            AccentPanel.Children.Clear();
+            var auto = new RadioButton { GroupName = "Accent", Content = "Theme's own", Margin = new Thickness(0, 0, 14, 8), Foreground = Brushes.White, IsChecked = _accent == "auto" };
+            auto.Checked += (_, _) => { _accent = "auto"; Preview(); };
+            AccentPanel.Children.Add(auto);
+            foreach (var ac in ThemeManager.Accents)
             {
-                Id = $"{pType}-{Guid.NewGuid().ToString("N")[..6]}",
-                Name = name,
-                ProviderType = pType,
-                Url = url,
-                Enabled = true,
-                InputSelector = d.InputSelector,
-                SendButtonSelector = d.SendButtonSelector,
-                LastMessageSelector = d.LastMessageSelector
+                var sw = new StackPanel { Orientation = Orientation.Horizontal };
+                sw.Children.Add(new Border { Width = 16, Height = 16, CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 6, 0), Background = B(ThemeManager.AccentPreview(ac)) });
+                sw.Children.Add(new TextBlock { Text = ac.Label, VerticalAlignment = VerticalAlignment.Center });
+                var b = new RadioButton { GroupName = "Accent", Content = sw, Margin = new Thickness(0, 0, 14, 8), Foreground = Brushes.White, IsChecked = _accent == ac.Id };
+                b.Checked += (_, _) => { _accent = ac.Id; Preview(); };
+                AccentPanel.Children.Add(b);
+            }
+
+            ScalePanel.Children.Clear();
+            for (int i = 0; i < ThemeManager.Scales.Length; i++)
+            {
+                int pct = (int)Math.Round(ThemeManager.Scales[i] * 100);
+                var b = new RadioButton { GroupName = "Scale", Content = $"{ThemeManager.ScaleLabels[i]} ({pct}%)", Margin = new Thickness(0, 0, 16, 8), Foreground = Brushes.White, IsChecked = pct == _scale || (i == 1 && !ThemeManager.Scales.Any(x => (int)Math.Round(x * 100) == _scale)) };
+                b.Checked += (_, _) => { _scale = pct; };
+                ScalePanel.Children.Add(b);
+            }
+            ScalePanel.Children.Add(new TextBlock { Text = "(size applies after Save & Apply)", Foreground = Brushes.Gray, FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 8) });
+        }
+
+        private void BuildDotColours()
+        {
+            DotColoursPanel.Children.Clear();
+            foreach (var tab in _tabs)
+            {
+                var row = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+                var name = new TextBlock { Text = string.IsNullOrWhiteSpace(tab.AccountName) ? tab.Name : tab.Name + " - " + tab.AccountName, Width = 220, Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+                row.Children.Add(name);
+                var sw = new StackPanel { Orientation = Orientation.Horizontal };
+                var none = DotButton(null, tab);
+                sw.Children.Add(none);
+                foreach (string hex in ThemeManager.DotColours) sw.Children.Add(DotButton(hex, tab));
+                row.Children.Add(sw);
+                DotColoursPanel.Children.Add(row);
+            }
+        }
+
+        private System.Windows.Controls.Button DotButton(string? hex, AiTabProfile tab)
+        {
+            bool selected = string.Equals(tab.AccentColor, hex ?? "", StringComparison.OrdinalIgnoreCase) || (hex == null && string.IsNullOrEmpty(tab.AccentColor));
+            var b = new System.Windows.Controls.Button
+            {
+                Width = 22, Height = 22, Margin = new Thickness(0, 0, 6, 0), Cursor = System.Windows.Input.Cursors.Hand, Focusable = false,
+                ToolTip = hex ?? "Normal colour",
+                Content = hex == null ? new TextBlock { Text = "⊘", Foreground = Brushes.White, FontSize = 13, Margin = new Thickness(0, -2, 0, 0) } : null,
+                Background = hex == null ? (System.Windows.Media.Brush)FindResource("Panel2Brush") : B(hex),
+                BorderBrush = selected ? Brushes.White : (System.Windows.Media.Brush)FindResource("Line2Brush"), BorderThickness = new Thickness(selected ? 2 : 1),
             };
-            _tabs.Add(tab);
-            TabsListBox.SelectedItem = tab;
-            TabsListBox.ScrollIntoView(tab);
-            Info(pType == "custom" ? "Added. For an unknown AI you may need to set the selectors below." : $"Added (recognised as {d.Name}).");
+            b.Click += (_, _) => { tab.AccentColor = hex ?? ""; BuildDotColours(); };
+            return b;
         }
 
         // ---------- Export / Import ----------
@@ -317,6 +390,8 @@ namespace OmniAIHub
             ResultSettings.ShowBroadcastBar = ShowBroadcastBarBox.IsChecked == true;
             ResultSettings.SkipCloseConfirmForUnloaded = SkipConfirmBox.IsChecked == true;
             ResultSettings.PreloadTabsInBackground = PreloadBox.IsChecked == true;
+            ResultSettings.ThemeName = _theme; ResultSettings.AccentName = _accent; ResultSettings.UiScalePercent = _scale;
+            _saved = true;
             ResultSettings.LayoutMode = LayoutCompactRadio.IsChecked == true ? "compact" : "default";
             ResultSettings.GlobalHotkeyEnabled = HotkeyEnabledBox.IsChecked == true;
             ResultSettings.GlobalHotkey = (HotkeyCombo.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Alt+Shift+Space";

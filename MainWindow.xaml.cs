@@ -135,6 +135,7 @@ namespace OmniAIHub
             _uiReady = true;
             FillWrapperCombo();
             ApplyLayoutMetrics();
+            ApplyUiScale();
             ApplyBroadcastBar();
             UpdateHints();
             string? hotkeyError = ApplyGlobalHotkey();
@@ -596,7 +597,7 @@ namespace OmniAIHub
             MainMenu.IsOpen = true;
         }
 
-        private void MenuNewTab_Click(object sender, RoutedEventArgs e) => OpenSettings(true);
+        private void MenuNewTab_Click(object sender, RoutedEventArgs e) => ShowAddAi();
         private void MenuSyncLog_Click(object sender, RoutedEventArgs e) => SyncLogButton_Click(sender, e);
         private void DevCredit_Click(object sender, MouseButtonEventArgs e) => AppLinks.Open(AppLinks.Website);
 
@@ -630,7 +631,7 @@ namespace OmniAIHub
         {
             if (TopBar == null || RightHalf == null || TopBar.ActualWidth < 100) return;
             bool compact = IsCompact;
-            double inner = TopBar.ActualWidth - 11 - 138 - 6;
+            double inner = (TopBar.ActualWidth - 11) / ThemeManager.UiScale - 138 - 6;
 
             bool small = compact || inner < 1060;
             var labelVis = small ? Visibility.Collapsed : Visibility.Visible;
@@ -1138,7 +1139,9 @@ namespace OmniAIHub
                 _settings = dlg.ResultSettings;
                 SaveUserSettings();
                 RebuildTabsAndDropdowns();
+                ThemeManager.Apply(_settings.ThemeName, _settings.AccentName, _settings.UiScalePercent);
                 ApplyLayoutMetrics();
+                ApplyUiScale();
                 ApplyBroadcastBar();
                 ApplyAllTabLooks();
                 string? hkErr = ApplyGlobalHotkey();
@@ -1146,7 +1149,33 @@ namespace OmniAIHub
             }
         }
 
-        private void QuickAddAiButton_Click(object sender, RoutedEventArgs e) => OpenSettings(true);
+        private void QuickAddAiButton_Click(object sender, RoutedEventArgs e) => ShowAddAi();
+
+        /// <summary>The ＋ button: pick AIs from the big list (or any web address); each becomes a tab with its own login.</summary>
+        private void ShowAddAi()
+        {
+            var dlg = new AddAiWindow(_settings.Tabs) { Owner = this };
+            if (dlg.ShowDialog() != true || dlg.Result.Count == 0) return;
+            foreach (var t in dlg.Result) _settings.Tabs.Add(t);
+            SaveUserSettings();
+            RebuildTabsAndDropdowns();
+            ApplyLayoutMetrics();
+            SelectTabById(dlg.Result[0].Id);
+            StatusText.Text = dlg.Result.Count == 1
+                ? $"Added {dlg.Result[0].Name}. Sign in inside the tab - it stays signed in."
+                : $"Added {dlg.Result.Count} AIs. Open each tab and sign in once - they stay signed in.";
+        }
+
+        // ---------- Text / interface size (top bar, broadcast bar, bottom bar; AI pages keep their own size) ----------
+        private void ApplyUiScale()
+        {
+            double s = ThemeManager.UiScale;
+            var t = Math.Abs(s - 1.0) < 0.001 ? null : new System.Windows.Media.ScaleTransform(s, s);
+            TopBarGrid.LayoutTransform = (System.Windows.Media.Transform?)t ?? System.Windows.Media.Transform.Identity;
+            if (BroadcastBar.Child is FrameworkElement bc) bc.LayoutTransform = (System.Windows.Media.Transform?)t ?? System.Windows.Media.Transform.Identity;
+            DevBar.LayoutTransform = (System.Windows.Media.Transform?)t ?? System.Windows.Media.Transform.Identity;
+            ApplyResponsiveLayout();
+        }
 
         private void SwapButton_Click(object sender, RoutedEventArgs e)
         {

@@ -48,3 +48,5 @@ Installed Windows desktop app (WPF, .NET 10, WebView2, ONNX). Repo: smartupworld
 - Close (X) can hide to tray (setting HideOnClose); confirm default is acceptable for Store reviewers.
 
 - Title bar pass: top bar now acts as the title bar with full-height Minimize/Maximize/Close (BLUEPRINT 16). Built 0/0; NOT yet seen on Windows (check maximize edges, drag, double-click, narrow window).
+
+- Add-AI picker + Settings/Design rework (BLUEPRINT 17): ＋ opens a picker with ~60 AIs; Settings AI Tabs page scrolls; themes/accent/text size/dot colours in Design. Built 0/0; NOT yet seen on Windows (check every theme, Large text size, the ＋ picker, Settings scrolling).

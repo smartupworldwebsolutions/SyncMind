@@ -58,6 +58,12 @@ namespace OmniAIHub
         /// <summary>Bumped when a one-time settings migration has run (2 = Broadcast bar hidden by default).</summary>
         public int SettingsVersion { get; set; } = 0;
         /// <summary>"default" or "compact" (icon-only tabs, smaller bars). Set in Settings > Design.</summary>
+        /// <summary>Colour theme id (midnight, graphite, ocean ...).</summary>
+        public string ThemeName { get; set; } = "midnight";
+        /// <summary>Accent colour id, or "auto" = the theme's own accent.</summary>
+        public string AccentName { get; set; } = "auto";
+        /// <summary>Text / interface size: 90, 100, 115 or 130.</summary>
+        public int UiScalePercent { get; set; } = 100;
         public string LayoutMode { get; set; } = "default";
         /// <summary>Skip the "hide this tab?" question for tabs that were never loaded (nothing to lose).</summary>
         public bool SkipCloseConfirmForUnloaded { get; set; } = false;

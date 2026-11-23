@@ -15,6 +15,8 @@ namespace OmniAIHub
 
         private static int Bgr(byte r, byte g, byte b) => r | (g << 8) | (b << 16);
 
+        private static readonly System.Collections.Generic.HashSet<Window> _scaled = new();
+
         public static void Register()
         {
             try
@@ -26,7 +28,7 @@ namespace OmniAIHub
             }
             catch { }
             EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
-                new RoutedEventHandler((s, _) => { if (s is Window w) Apply(w); }));
+                new RoutedEventHandler((s, _) => { if (s is Window w) { Apply(w); if (_scaled.Add(w)) ThemeManager.ScaleWindow(w); } }));
         }
 
         public static void Apply(Window w)

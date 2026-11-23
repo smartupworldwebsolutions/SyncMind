@@ -1,0 +1,48 @@
+<Window x:Class="OmniAIHub.AddAiWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Add an AI" Width="860" Height="640" MinWidth="640" MinHeight="460"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource BgBrush}" Foreground="#F3F4F6">
+  <Grid Margin="18">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <TextBlock Grid.Row="0" Text="Add an AI" FontSize="20" FontWeight="Bold" Foreground="#FFFFFF" />
+    <DockPanel Grid.Row="1" Margin="0,8,0,10">
+      <TextBox x:Name="SearchBox" AutomationProperties.Name="Search AIs" DockPanel.Dock="Right" Width="230" Background="{DynamicResource PanelBrush}" Foreground="#FFFFFF" CaretBrush="{DynamicResource AccentTextBrush}" BorderBrush="{DynamicResource Line2Brush}" Padding="8,5" TextChanged="SearchBox_TextChanged" ToolTip="Type to search, for example: image, code, Claude" />
+      <TextBlock Foreground="#9CA3AF" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"
+                 Text="Click the AIs you want, then press Add. Each one opens in its own tab with its own login - sign in there once (for example with 'Continue with Google') and it stays signed in." />
+    </DockPanel>
+
+    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel x:Name="ListHost" Margin="0,0,6,0" />
+    </ScrollViewer>
+
+    <Border Grid.Row="3" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,10,0,0">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="Not in the list? Add any website by its address:" Foreground="{DynamicResource AccentTextBrush}" FontSize="12" Margin="0,0,0,6" />
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="170" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <TextBox x:Name="CustomNameBox" AutomationProperties.Name="Name of the website" Text="My AI" Background="{DynamicResource BgBrush}" Foreground="#FFFFFF" CaretBrush="{DynamicResource AccentTextBrush}" BorderBrush="{DynamicResource Line2Brush}" Padding="6,5" Margin="0,0,6,0" />
+          <TextBox x:Name="CustomUrlBox" AutomationProperties.Name="Web address" Grid.Column="1" Text="https://" Background="{DynamicResource BgBrush}" Foreground="#FFFFFF" CaretBrush="{DynamicResource AccentTextBrush}" BorderBrush="{DynamicResource Line2Brush}" Padding="6,5" />
+        </Grid>
+      </DockPanel>
+    </Border>
+
+    <DockPanel Grid.Row="4" Margin="0,12,0,0">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+        <Button Content="Cancel" Width="90" Style="{StaticResource DarkBtn}" Margin="0,0,10,0" Click="Cancel_Click" />
+        <Button x:Name="AddButton" Content="Add" MinWidth="130" Style="{StaticResource AccentBtn}" Click="Add_Click" />
+      </StackPanel>
+      <TextBlock x:Name="InfoText" Foreground="{DynamicResource AccentTextBrush}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0" />
+    </DockPanel>
+  </Grid>
+</Window>

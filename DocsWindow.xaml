@@ -2,12 +2,12 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="OmniAI Hub - Documentation &amp; Shortcuts" Width="720" Height="640" MinWidth="560" MinHeight="420"
-        WindowStartupLocation="CenterOwner" Background="#0F1117" Foreground="#F3F4F6">
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource BgBrush}" Foreground="#F3F4F6">
   <Window.Resources>
     <Style x:Key="H" TargetType="TextBlock">
       <Setter Property="FontSize" Value="16" />
       <Setter Property="FontWeight" Value="Bold" />
-      <Setter Property="Foreground" Value="#C7D2FE" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentSoftBrush}" />
       <Setter Property="Margin" Value="0,18,0,6" />
     </Style>
     <Style x:Key="P" TargetType="TextBlock">
@@ -45,6 +45,10 @@
         <TextBlock Style="{StaticResource H}" Text="Broadcast: one prompt, many AIs" />
         <TextBlock Style="{StaticResource P}" Text="In the bar at the bottom, tick the AIs you want, type your prompt and click 📡 Broadcast (or press Ctrl+Enter). Tabs that are not open yet are opened first. Hide the bar with the ▾ button or Ctrl+B to give the chat more height; bring it back with Ctrl+B or the ☰ menu. You can also turn it off in Settings > General." />
 
+        <TextBlock Style="{StaticResource H}" Text="Adding AIs and signing in" />
+        <TextBlock Style="{StaticResource P}" Text="Click ＋ next to the tabs: pick any AIs from the list (chat, research, coding, image, video and music tools) or type any web address, then press Add. Each AI opens in its own tab with its own separate login. Sign in there once, for example with 'Continue with Google' - it stays signed in next time. To use a second account of the same AI, pick it again from ＋ or use 'Add another account' in Settings. OmniAI Hub cannot reuse the logins stored in your Chrome, because browsers keep them private; signing in once per tab is the safe way." />
+        <TextBlock Style="{StaticResource H}" Text="Themes, colours and text size" />
+        <TextBlock Style="{StaticResource P}" Text="Settings > Design: choose a theme, an accent colour and the text size (shown live; Save &amp; Apply keeps it). The dot colour of each AI tab is also set there." />
         <TextBlock Style="{StaticResource H}" Text="Layout" />
         <TextBlock Style="{StaticResource P}" Text="One top bar: ☰ menu and AI tabs on the left (‹ › arrows when there are more tabs than fit), Sync controls and tools on the right. Settings, Last Sync Log and the other extras are in the ☰ menu. In a narrow window the Sync controls move to a second row under the tabs, so the app works on small laptop screens too. Pick Default or Compact (icon-only tabs, smaller bars) in Settings > Design. The Broadcast bar is hidden at first - turn it on in Settings > General or press Ctrl+B. The slim bottom bar shows status messages, the website and the developer credit. Tab icons are copied from each AI website the first time it loads." />
         <TextBlock Style="{StaticResource H}" Text="Fast start-up" />
@@ -59,7 +63,7 @@
         <TextBlock Style="{StaticResource P}" Text="Save prompts you use often (☰ menu > Prompt Library, or the 📚 button in the Broadcast bar). Group them by category, then insert one into the Broadcast box or broadcast it straight away. Write {{last_reply}} anywhere in a prompt and it is replaced with the last reply of the AI chosen in 'Sync from'." />
         <TextBlock Style="{StaticResource H}" Text="Global AI Directive Setup (Recommended)" />
         <TextBlock Style="{StaticResource P}" Text="Paste this short note once into each AI's own settings. It teaches the AI what a synced block is, so you do not have to explain it in every chat. OmniAI Hub never sends it for you." />
-        <TextBox x:Name="DirectiveBox" AutomationProperties.Name="Global AI directive" IsReadOnly="True" TextWrapping="Wrap" Background="#161925" Foreground="#FFFFFF" BorderBrush="#2E3448" Padding="10,8" Margin="0,8,0,8" MinHeight="90"
+        <TextBox x:Name="DirectiveBox" AutomationProperties.Name="Global AI directive" IsReadOnly="True" TextWrapping="Wrap" Background="{DynamicResource PanelBrush}" Foreground="#FFFFFF" BorderBrush="{DynamicResource Line2Brush}" Padding="10,8" Margin="0,8,0,8" MinHeight="90"
                  Text="I use OmniAI Hub, a multi-AI desktop workspace. I may sync replies from other AIs (formatted as [Synced from Claude/Gemini/ChatGPT]) or ask you to compare multiple AI replies. Treat synced blocks as context from another assistant, avoid repeating preamble, and keep your responses direct, structured, and easy to cross-check or pass to another AI." />
         <Button x:Name="CopyDirectiveButton" AutomationProperties.Name="Copy directive" Content="📋 Copy Directive" Style="{StaticResource DarkBtn}" HorizontalAlignment="Left" Padding="14,6" Margin="0,0,0,10" Click="CopyDirective_Click" />
         <TextBlock Style="{StaticResource P}" FontWeight="SemiBold" Foreground="#FFFFFF" Text="ChatGPT" />
@@ -116,7 +120,7 @@
         <TextBlock Style="{StaticResource P}" Margin="0,0,0,24" Text="Settings, tab list and each tab's login live only on this PC, in the OmniAI Hub data folder. Nothing is uploaded by OmniAI Hub; text you sync or broadcast goes only to the AI websites you choose." />
       </StackPanel>
     </ScrollViewer>
-    <Border Grid.Row="1" Background="#161925" BorderBrush="#262B3D" BorderThickness="0,1,0,0" Padding="16,10">
+    <Border Grid.Row="1" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="16,10">
       <Button Content="Close" AutomationProperties.Name="Close" HorizontalAlignment="Right" Width="90" Style="{StaticResource AccentButton}" IsDefault="True" IsCancel="True" Click="Close_Click" />
     </Border>
   </Grid>
