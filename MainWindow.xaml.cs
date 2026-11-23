@@ -669,28 +669,103 @@ namespace OmniAIHub
             }
         }
 
-        // ---------- Tab strip arrows (shown only when the tabs are wider than the space they get) ----------
+        // ---------- Tab strip arrows: tabs always show whole (never half a tab), the arrows move one tab at a time ----------
+        private int _firstTab;
+        private int _visibleTabs;
+        private bool _tabArrowsQueued;
+
+        private void QueueTabArrows()
+        {
+            if (_tabArrowsQueued) return;
+            _tabArrowsQueued = true;
+            _ = Dispatcher.BeginInvoke(new Action(() => { _tabArrowsQueued = false; UpdateTabArrows(); }), System.Windows.Threading.DispatcherPriority.Loaded);
+        }
+
+        private double TabsAvailableWidth() =>
+            LeftHalf.ActualWidth
+            - (MenuButton.ActualWidth + MenuButton.Margin.Left + MenuButton.Margin.Right)
+            - (QuickAddAiButton.ActualWidth + QuickAddAiButton.Margin.Left + QuickAddAiButton.Margin.Right);
+
+        private List<double> TabWidths() => ProviderTabs.Items.OfType<TabItem>().Select(t => t.ActualWidth).ToList();
+
+        /// <summary>How many whole tabs, starting at 'first', fit into 'max' pixels (at least one).</summary>
+        private static int FitCount(List<double> w, int first, double max, out double sum)
+        {
+            sum = 0;
+            int c = 0;
+            for (int i = first; i < w.Count; i++)
+            {
+                if (sum + w[i] > max + 0.5) break;
+                sum += w[i];
+                c++;
+            }
+            if (c == 0 && first < w.Count) { c = 1; sum = Math.Min(w[first], max); }
+            return c;
+        }
+
         private void UpdateTabArrows()
         {
             if (LeftHalf == null || !IsLoaded) return;
-            double fixedWidth = MenuButton.ActualWidth + MenuButton.Margin.Left + MenuButton.Margin.Right
-                              + QuickAddAiButton.ActualWidth + QuickAddAiButton.Margin.Left + QuickAddAiButton.Margin.Right;
-            bool overflow = ProviderTabs.ActualWidth > LeftHalf.ActualWidth - fixedWidth + 0.5;
-            var vis = overflow ? Visibility.Visible : Visibility.Collapsed;
-            if (TabsLeftArrow.Visibility != vis) { TabsLeftArrow.Visibility = vis; TabsRightArrow.Visibility = vis; }
-            TabsLeftArrow.IsEnabled = TabsScroll.HorizontalOffset > 0.5;
-            TabsRightArrow.IsEnabled = TabsScroll.HorizontalOffset < TabsScroll.ScrollableWidth - 0.5;
+            var w = TabWidths();
+            int n = w.Count;
+            if (n == 0 || w.Any(x => x <= 0)) return;       // not measured yet
+            double avail = TabsAvailableWidth();
+            if (avail < 60) return;
+
+            if (w.Sum() <= avail + 0.5)
+            {
+                _firstTab = 0;
+                _visibleTabs = n;
+                TabsLeftArrow.Visibility = TabsRightArrow.Visibility = Visibility.Collapsed;
+                TabsScroll.ClearValue(WidthProperty);
+                TabsScroll.ScrollToHorizontalOffset(0);
+                return;
+            }
+
+            TabsLeftArrow.Visibility = TabsRightArrow.Visibility = Visibility.Visible;
+            double max = Math.Max(40, avail - 54);          // room for the two arrows
+            _firstTab = Math.Clamp(_firstTab, 0, n - 1);
+            int c = FitCount(w, _firstTab, max, out double sum);
+            while (_firstTab > 0 && _firstTab + c >= n && sum + w[_firstTab - 1] <= max + 0.5)
+            {
+                _firstTab--;                                  // at the end: pull earlier tabs in instead of leaving a gap
+                c = FitCount(w, _firstTab, max, out sum);
+            }
+            TabsScroll.Width = sum;
+            TabsScroll.UpdateLayout();
+            TabsScroll.ScrollToHorizontalOffset(w.Take(_firstTab).Sum());
+            _visibleTabs = c;
+            TabsLeftArrow.IsEnabled = _firstTab > 0;
+            TabsRightArrow.IsEnabled = _firstTab + c < n;
         }
 
-        private void LeftHalf_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateTabArrows();
-        private void ProviderTabs_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateTabArrows();
-        private void TabsScroll_ScrollChanged(object sender, ScrollChangedEventArgs e) => UpdateTabArrows();
-        private void TabsLeftArrow_Click(object sender, RoutedEventArgs e) => TabsScroll.ScrollToHorizontalOffset(Math.Max(0, TabsScroll.HorizontalOffset - 180));
-        private void TabsRightArrow_Click(object sender, RoutedEventArgs e) => TabsScroll.ScrollToHorizontalOffset(TabsScroll.HorizontalOffset + 180);
+        private void EnsureSelectedTabVisible()
+        {
+            int idx = ProviderTabs.SelectedIndex;
+            var w = TabWidths();
+            if (idx < 0 || w.Count == 0 || w.Any(x => x <= 0)) return;
+            double max = Math.Max(40, TabsAvailableWidth() - 54);
+            if (idx < _firstTab) _firstTab = idx;
+            else while (_firstTab < idx && _firstTab + FitCount(w, _firstTab, max, out _) <= idx) _firstTab++;
+            UpdateTabArrows();
+        }
+
+        private void StepTabs(int direction)
+        {
+            int n = ProviderTabs.Items.Count;
+            if (direction < 0 && _firstTab > 0) _firstTab--;
+            else if (direction > 0 && _firstTab + _visibleTabs < n) _firstTab++;
+            UpdateTabArrows();
+        }
+
+        private void LeftHalf_SizeChanged(object sender, SizeChangedEventArgs e) => QueueTabArrows();
+        private void ProviderTabs_SizeChanged(object sender, SizeChangedEventArgs e) => QueueTabArrows();
+        private void TabsLeftArrow_Click(object sender, RoutedEventArgs e) => StepTabs(-1);
+        private void TabsRightArrow_Click(object sender, RoutedEventArgs e) => StepTabs(1);
         private void TabsScroll_MouseWheel(object sender, MouseWheelEventArgs e)
         {
-            if (TabsScroll.ScrollableWidth <= 0) return;
-            TabsScroll.ScrollToHorizontalOffset(TabsScroll.HorizontalOffset - e.Delta);
+            if (TabsLeftArrow.Visibility != Visibility.Visible) return;
+            StepTabs(e.Delta > 0 ? -1 : 1);
             e.Handled = true;
         }
 
@@ -951,7 +1026,7 @@ namespace OmniAIHub
         {
             if (ProviderTabs.SelectedItem is TabItem tab && tab.Tag is string id)
             {
-                _ = Dispatcher.BeginInvoke(new Action(() => tab.BringIntoView()), System.Windows.Threading.DispatcherPriority.Loaded);
+                _ = Dispatcher.BeginInvoke(new Action(EnsureSelectedTabVisible), System.Windows.Threading.DispatcherPriority.Loaded);
                 var profile = _settings.Tabs.FirstOrDefault(t => t.Id == id);
                 if (profile != null)
                 {

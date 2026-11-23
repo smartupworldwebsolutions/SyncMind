@@ -26,7 +26,7 @@
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <DockPanel x:Name="LeftHalf" Grid.Column="0" Grid.Row="0" VerticalAlignment="Center" SizeChanged="LeftHalf_SizeChanged">
+        <DockPanel x:Name="LeftHalf" Grid.Column="0" Grid.Row="0" VerticalAlignment="Center" LastChildFill="False" SizeChanged="LeftHalf_SizeChanged">
           <Button x:Name="MenuButton" AutomationProperties.Name="Main menu" DockPanel.Dock="Left" Content="☰" FontSize="15" Height="28" MinWidth="32" ToolTip="Menu" Style="{StaticResource DarkButton}" Padding="8,0" Margin="0,0,6,0" Click="MenuButton_Click">
                     <Button.ContextMenu>
                       <ContextMenu x:Name="MainMenu">
@@ -47,11 +47,11 @@
                     </Button.ContextMenu>
                   </Button>
           <Button x:Name="TabsLeftArrow" AutomationProperties.Name="Scroll tabs left" DockPanel.Dock="Left" Content="‹" FontSize="15" Height="28" MinWidth="22" ToolTip="Show tabs on the left" Visibility="Collapsed" Style="{StaticResource DarkButton}" Padding="5,0" Margin="0,0,4,0" Click="TabsLeftArrow_Click" />
-          <Button x:Name="QuickAddAiButton" AutomationProperties.Name="Add AI or account" DockPanel.Dock="Right" Content="＋" FontSize="14" Height="28" MinWidth="28" ToolTip="Add another AI website or a second account of the same AI (Ctrl+T)" Style="{StaticResource DarkButton}" Padding="5,0" Margin="4,0,0,0" Click="QuickAddAiButton_Click" />
-          <Button x:Name="TabsRightArrow" AutomationProperties.Name="Scroll tabs right" DockPanel.Dock="Right" Content="›" FontSize="15" Height="28" MinWidth="22" ToolTip="Show more tabs on the right" Visibility="Collapsed" Style="{StaticResource DarkButton}" Padding="5,0" Margin="4,0,0,0" Click="TabsRightArrow_Click" />
-          <ScrollViewer x:Name="TabsScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" CanContentScroll="False" VerticalAlignment="Center" PreviewMouseWheel="TabsScroll_MouseWheel" ScrollChanged="TabsScroll_ScrollChanged">
+          <ScrollViewer x:Name="TabsScroll" DockPanel.Dock="Left" HorizontalAlignment="Left" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" CanContentScroll="False" VerticalAlignment="Center" PreviewMouseWheel="TabsScroll_MouseWheel">
             <TabControl x:Name="ProviderTabs" AutomationProperties.Name="AI tabs" HorizontalAlignment="Left" Margin="-2,-1,0,1" Background="Transparent" BorderThickness="0" Padding="0" SelectionChanged="ProviderTabs_SelectionChanged" SizeChanged="ProviderTabs_SizeChanged" />
           </ScrollViewer>
+          <Button x:Name="TabsRightArrow" AutomationProperties.Name="Scroll tabs right" DockPanel.Dock="Left" Content="›" FontSize="15" Height="28" MinWidth="22" ToolTip="Show more tabs on the right" Visibility="Collapsed" Style="{StaticResource DarkButton}" Padding="5,0" Margin="4,0,0,0" Click="TabsRightArrow_Click" />
+                  <Button x:Name="QuickAddAiButton" AutomationProperties.Name="Add AI or account" DockPanel.Dock="Left" Content="＋" FontSize="14" Height="28" MinWidth="28" ToolTip="Add another AI website or a second account of the same AI (Ctrl+T)" Style="{StaticResource DarkButton}" Padding="5,0" Margin="4,0,0,0" Click="QuickAddAiButton_Click" />
         </DockPanel>
 
         <WrapPanel x:Name="RightHalf" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="10,0,0,0" ItemHeight="30">
