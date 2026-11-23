@@ -11,26 +11,23 @@ def font(px):
         except Exception: pass
     return ImageFont.load_default()
 
-def gradient(w, h, diagonal=True):
-    c1, c2 = (20, 26, 40), (14, 72, 132)
-    img = Image.new("RGB", (w, h)); px = img.load()
-    for y in range(h):
-        for x in range(w):
-            t = ((x / max(w - 1, 1)) + (y / max(h - 1, 1))) / 2 if diagonal else x / max(w - 1, 1)
-            px[x, y] = tuple(int(c1[i] + (c2[i] - c1[i]) * t) for i in range(3))
-    return img.convert("RGBA")
+MASTER = Image.open(os.path.join(os.path.dirname(__file__), "logo-master.jpg")).convert("RGB")
+BG = MASTER.getpixel((8, 8))   # the logo's own navy background
 
 def square(size):
-    img = gradient(size, size); d = ImageDraw.Draw(img)
-    pad = max(2, size // 10)
-    d.ellipse([pad, pad, size - pad, size - pad], outline=(96, 192, 255), width=max(2, size // 24))
-    f = font(max(8, int(size * 0.34)))
-    d.text((size / 2, size / 2), "OH", font=f, fill="white", anchor="mm")
-    return img
+    # small sizes: crop in closer so the two bubbles stay readable
+    zoom = 1.30 if size <= 48 else (1.15 if size <= 150 else 1.0)
+    w = MASTER.width; c = w / 2; half = w / 2 / zoom
+    box = (c - half, c - half + w * 0.01, c + half, c + half + w * 0.01)
+    return MASTER.crop(tuple(int(v) for v in box)).resize((size, size), Image.LANCZOS).convert("RGBA")
 
 def wide(w, h):
-    img = gradient(w, h, False); d = ImageDraw.Draw(img)
-    d.text((w / 2, h / 2), "SyncMind", font=font(int(h * 0.23)), fill="white", anchor="mm")
+    img = Image.new("RGBA", (w, h), BG + (255,)); d = ImageDraw.Draw(img)
+    s = int(h * 0.90); logo = square(s)
+    f = font(int(h * 0.16)); tw = d.textlength("SyncMind", font=f)
+    gap = int(h * 0.04); total = s + gap + tw; x0 = (w - total) / 2
+    img.paste(logo, (int(x0), (h - s) // 2))
+    d.text((x0 + s + gap, h / 2), "SyncMind", font=f, fill="white", anchor="lm")
     return img
 
 def save(img, name): img.save(os.path.join(out, name), "PNG")
