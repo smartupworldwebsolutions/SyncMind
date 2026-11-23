@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
@@ -43,7 +43,6 @@ namespace OmniAIHub
             LoadUserSettings();
 
             string assetsDir = Path.Combine(AppContext.BaseDirectory, "Assets");
-            StoreAssetGenerator.GenerateAll(assetsDir);
             ApplyWindowIcon(assetsDir);
             _tray = new TrayIconManager(this, assetsDir);
 
@@ -148,6 +147,7 @@ namespace OmniAIHub
                     Tag = tab.Id,
                     AllowDrop = true
                 };
+                System.Windows.Automation.AutomationProperties.SetName(ti, tab.Name);
                 ti.PreviewMouseMove += TabItem_PreviewMouseMove;
                 ti.Drop += TabItem_Drop;
                 ProviderTabs.Items.Add(ti);

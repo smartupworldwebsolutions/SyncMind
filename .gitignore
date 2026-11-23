@@ -1,6 +1,11 @@
-﻿bin/
+bin/
 obj/
 build/
 dist/
 *.msix
 *.exe
+*.cer
+*.pfx
+.vs/
+*.user
+*.log

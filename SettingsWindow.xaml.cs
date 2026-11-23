@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Linq;
@@ -14,6 +14,8 @@ namespace OmniAIHub
         public SettingsWindow(AppUserSettings current, bool openProvidersTab = false)
         {
             InitializeComponent();
+            var ver = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+            VersionText.Text = "Version " + (ver?.ToString(3) ?? "1.0.0");
             ResultSettings = new AppUserSettings
             {
                 MinimizeToTray = current.MinimizeToTray,
@@ -134,6 +136,11 @@ namespace OmniAIHub
         private void OpenDeveloperPage_Click(object sender, RoutedEventArgs e)
         {
             try { Process.Start(new ProcessStartInfo { FileName = "https://smartupworld.com/omni-ai-hub", UseShellExecute = true }); } catch { }
+        }
+
+        private void OpenPrivacyPolicy_Click(object sender, RoutedEventArgs e)
+        {
+            try { Process.Start(new ProcessStartInfo { FileName = "https://smartupworld.com/omni-ai-hub/privacy-policy", UseShellExecute = true }); } catch { }
         }
 
         private void OpenDataFolder_Click(object sender, RoutedEventArgs e)
