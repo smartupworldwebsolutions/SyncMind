@@ -55,6 +55,19 @@
         <TextBlock Style="{StaticResource P}" Text="Next to 'Last reply / Recent 8 msgs' choose how the copied text is wrapped: Raw, Fact-Check &amp; Critique, Improve &amp; Fix, Summarize, or your own - save a prompt in the Prompt Library with the category Wrapper (use {{last_reply}} where the copied text should go). In Settings > AI Tabs you can set a page zoom (80-150%) and custom CSS per tab. The global shortcut (default Alt+Shift+Space, change it in Settings > General) brings OmniAI Hub to the front from any app and puts the cursor in the Broadcast box." />
         <TextBlock Style="{StaticResource H}" Text="Prompt Library" />
         <TextBlock Style="{StaticResource P}" Text="Save prompts you use often (☰ menu > Prompt Library, or the 📚 button in the Broadcast bar). Group them by category, then insert one into the Broadcast box or broadcast it straight away. Write {{last_reply}} anywhere in a prompt and it is replaced with the last reply of the AI chosen in 'Sync from'." />
+        <TextBlock Style="{StaticResource H}" Text="Global AI Directive Setup (Recommended)" />
+        <TextBlock Style="{StaticResource P}" Text="Paste this short note once into each AI's own settings. It teaches the AI what a synced block is, so you do not have to explain it in every chat. OmniAI Hub never sends it for you." />
+        <TextBox x:Name="DirectiveBox" AutomationProperties.Name="Global AI directive" IsReadOnly="True" TextWrapping="Wrap" Background="#161925" Foreground="#FFFFFF" BorderBrush="#2E3448" Padding="10,8" Margin="0,8,0,8" MinHeight="90"
+                 Text="I use OmniAI Hub, a multi-AI desktop workspace. I may sync replies from other AIs (formatted as [Synced from Claude/Gemini/ChatGPT]) or ask you to compare multiple AI replies. Treat synced blocks as context from another assistant, avoid repeating preamble, and keep your responses direct, structured, and easy to cross-check or pass to another AI." />
+        <Button x:Name="CopyDirectiveButton" AutomationProperties.Name="Copy directive" Content="📋 Copy Directive" Style="{StaticResource DarkBtn}" HorizontalAlignment="Left" Padding="14,6" Margin="0,0,0,10" Click="CopyDirective_Click" />
+        <TextBlock Style="{StaticResource P}" FontWeight="SemiBold" Foreground="#FFFFFF" Text="ChatGPT" />
+        <TextBlock Style="{StaticResource P}" Text="Profile icon (bottom-left) > Settings > Personalization > Custom Instructions (make sure Enable customization is ON) > paste > Save." />
+        <TextBlock Style="{StaticResource P}" FontWeight="SemiBold" Foreground="#FFFFFF" Margin="0,8,0,4" Text="Claude" />
+        <TextBlock Style="{StaticResource P}" Text="Your initials (bottom-left) > Settings > Your Claude (or General > Profile) > Instructions > paste > Save." />
+        <TextBlock Style="{StaticResource P}" FontWeight="SemiBold" Foreground="#FFFFFF" Margin="0,8,0,4" Text="Google Gemini" />
+        <TextBlock Style="{StaticResource P}" Text="Settings &amp; help (bottom-left) > Personal context / Instructions for Gemini (or open gemini.google.com/saved-info) > Add > paste > Submit." />
+        <TextBlock Style="{StaticResource P}" FontWeight="SemiBold" Foreground="#FFFFFF" Margin="0,8,0,4" Text="Other AIs (DeepSeek, Perplexity, Grok and so on)" />
+        <TextBlock Style="{StaticResource P}" Text="Open the AI's Settings, Profile or Custom Instructions page and paste the same text. Menu names change from time to time; if you cannot find it, look for 'custom instructions', 'personalization' or 'memory'." />
 
         <TextBlock Style="{StaticResource H}" Text="Sync &amp; Broadcast History" />
         <TextBlock Style="{StaticResource P}" Text="Every sync and broadcast is saved on this PC (the last 500). Open it from the ☰ menu to search, copy a message, or re-send it to the same AIs." />

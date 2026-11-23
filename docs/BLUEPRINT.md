@@ -78,3 +78,5 @@ AppxManifest.xml template ({{IDENTITY_NAME}}, {{PUBLISHER}}, {{VERSION}}, {{PUBL
 - **Sync "All"**: targets every enabled tab (each loaded on demand), not only open ones.
 - **Synthesize**: `SynthesizeWindow.xaml/.cs` only collects choices (SourceIds, JudgeId, Instruction, AutoSend; needs 2+ sources not the Judge). `MainWindow.SynthesizeAsync()` loads each source, `ExtractTranscriptAsync(lastReplyOnly: true, MaxSyncChars, custom selector)`, builds "=== Response n: Name ===" blocks, sends ONE message to the Judge via `InjectAndSendAsync`, logs History Mode "Synthesize". Buttons: top bar `SynthesizeButton`, ☰ `MenuSynthesize_Click`.
 - **Store safety**: every automated send is started by a user click; no loops between AIs.
+
+- **Docs window directive section (2026-11-24)**: `DocsWindow.xaml` `DirectiveBox` + `CopyDirectiveButton`; `CopyDirective_Click` in DocsWindow.xaml.cs uses `System.Windows.Clipboard` (try/catch, falls back to select-all) and resets the label after 2 s. Menu paths for each AI are plain text in the XAML and will go stale when those sites rename menus.
