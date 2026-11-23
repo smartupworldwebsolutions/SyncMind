@@ -1,0 +1,236 @@
+﻿using System;
+using System.Text.Json;
+using System.Threading.Tasks;
+using Microsoft.Web.WebView2.Wpf;
+
+namespace OmniAIHub
+{
+    public static class WebViewBridge
+    {
+        public static async Task<string> ExtractTranscriptAsync(WebView2? view, string providerType, string displayName, bool lastReplyOnly, int maxChars = 14000)
+        {
+            if (view?.CoreWebView2 == null)
+                return "";
+
+            string typeJson = JsonSerializer.Serialize((providerType ?? "custom").ToLowerInvariant());
+            string nameJson = JsonSerializer.Serialize(string.IsNullOrWhiteSpace(displayName) ? "AI" : displayName);
+            string modeFlag = lastReplyOnly ? "true" : "false";
+
+            string script = $$"""
+(() => {
+  try {
+    const provider = {{typeJson}};
+    const aiName = {{nameJson}};
+    const lastOnly = {{modeFlag}};
+    const maxChars = {{maxChars}};
+
+    const clean = (s) => (s || '')
+      .replace(/Skip to content/gi, '')
+      .replace(/\[Synced from [^\]]+\][^\n]*(\n|$)/gi, '')
+      .replace(/\[Synced Chat from [^\]]+\][^\n]*(\n|$)/gi, '')
+      .replace(/ChatGPT can make mistakes[\s\S]*$/gi, '')
+      .replace(/Gemini is AI and can make mistakes[\s\S]*$/gi, '')
+      .replace(/\r/g, '')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+
+    const isMeaningful = (txt) => txt && txt.length >= 2 && !/^\[Synced( Chat)? from [^\]]+\]$/i.test(txt);
+    const turns = [];
+
+    if (provider === 'chatgpt') {
+      const roleNodes = document.querySelectorAll('[data-message-author-role]');
+      for (const el of Array.from(roleNodes).slice(-10)) {
+        const r = (el.getAttribute('data-message-author-role') || '').toLowerCase();
+        const role = r === 'user' ? 'User (Me)' : aiName;
+        const txt = clean(el.innerText);
+        if (isMeaningful(txt)) turns.push({ role, txt, isAi: role !== 'User (Me)' });
+      }
+      if (turns.length === 0) {
+        const turnEls = document.querySelectorAll('article, [data-testid^="conversation-turn"]');
+        for (const el of Array.from(turnEls).slice(-10)) {
+          const clone = el.cloneNode(true);
+          clone.querySelectorAll('button, nav, aside, [aria-label="Ad"], [data-ad]').forEach(n => n.remove());
+          const txt = clean(clone.innerText);
+          if (!isMeaningful(txt)) continue;
+          const attr = (el.getAttribute('data-turn') || el.getAttribute('data-testid') || '').toLowerCase();
+          const hasMd = !!el.querySelector('.markdown, .prose, pre, ol, ul');
+          const isUser = attr.includes('user') || (!attr.includes('assistant') && !hasMd && txt.length < 300);
+          turns.push({ role: isUser ? 'User (Me)' : aiName, txt, isAi: !isUser });
+        }
+      }
+    } else if (provider === 'gemini') {
+      const nodes = document.querySelectorAll('user-query, .user-query, model-response, .model-response');
+      for (const el of Array.from(nodes).slice(-10)) {
+        const tag = el.tagName.toLowerCase();
+        const cls = (el.className || '').toString().toLowerCase();
+        const isUser = tag.includes('user') || cls.includes('user');
+        const txt = clean(el.innerText);
+        if (isMeaningful(txt)) turns.push({ role: isUser ? 'User (Me)' : aiName, txt, isAi: !isUser });
+      }
+    } else if (provider === 'claude') {
+      const nodes = document.querySelectorAll('[data-testid="user-message"], [data-testid="assistant-message"], .font-claude-response');
+      for (const el of Array.from(nodes).slice(-10)) {
+        const tid = (el.getAttribute('data-testid') || '').toLowerCase();
+        const isUser = tid.includes('user');
+        const txt = clean(el.innerText);
+        if (isMeaningful(txt)) turns.push({ role: isUser ? 'User (Me)' : aiName, txt, isAi: !isUser });
+      }
+    }
+
+    // Universal fallback for DeepSeek, Mistral, Perplexity, Grok, Kimi, Copilot, DeepAI, Custom
+    if (turns.length === 0) {
+      const mainEl = document.querySelector('main') || document.body;
+      const mdBlocks = Array.from(mainEl.querySelectorAll('.markdown, .prose, [class*="markdown"], [class*="message"], [class*="response"]'))
+        .filter(el => el.offsetParent !== null && !el.closest('nav, aside, header, footer, form'))
+        .map(el => clean(el.innerText))
+        .filter(isMeaningful);
+
+      if (mdBlocks.length > 0) {
+        for (const b of mdBlocks.slice(-6)) turns.push({ role: aiName, txt: b, isAi: true });
+      } else {
+        const clone = mainEl.cloneNode(true);
+        clone.querySelectorAll('button, textarea, [contenteditable="true"], form, nav, aside, svg, header, footer').forEach(n => n.remove());
+        const txt = clean(clone.innerText);
+        if (isMeaningful(txt)) turns.push({ role: aiName, txt: txt.slice(-maxChars), isAi: true });
+      }
+    }
+
+    if (turns.length === 0) return '';
+
+    const formatted = lastOnly
+      ? (() => {
+          const lastAi = [...turns].reverse().find(t => t.isAi) || turns[turns.length - 1];
+          return `[${lastAi.role}]:\n${lastAi.txt}`;
+        })()
+      : turns.slice(-8).map(t => `[${t.role}]:\n${t.txt}`).join('\n\n');
+
+    return formatted.length > maxChars ? formatted.slice(formatted.length - maxChars) : formatted;
+  } catch (e) {
+    return '';
+  }
+})();
+""";
+
+            string raw = await view.CoreWebView2.ExecuteScriptAsync(script);
+            if (string.IsNullOrWhiteSpace(raw) || raw == "null")
+                return "";
+            return JsonSerializer.Deserialize<string>(raw) ?? "";
+        }
+
+        public static async Task<string> InjectAndSendAsync(
+            WebView2? view,
+            string displayName,
+            string prompt,
+            string inputSelector,
+            string sendButtonSelector,
+            bool autoSend)
+        {
+            if (view?.CoreWebView2 == null)
+                return $"{displayName}: not loaded";
+
+            string promptJson = JsonSerializer.Serialize(prompt);
+            string inputSelJson = JsonSerializer.Serialize(string.IsNullOrWhiteSpace(inputSelector) ? "div[contenteditable='true'], textarea" : inputSelector);
+            string sendSelJson = JsonSerializer.Serialize(string.IsNullOrWhiteSpace(sendButtonSelector) ? "button[aria-label*='Send'], button[type='submit']" : sendButtonSelector);
+
+            string injectScript = $$"""
+(() => {
+  try {
+    const text = {{promptJson}};
+    const inputSel = {{inputSelJson}};
+    const allInputs = Array.from(document.querySelectorAll(inputSel));
+    const input = allInputs.find(el => el.getAttribute('contenteditable') === 'true' && el.offsetParent !== null)
+               || allInputs.find(el => el.offsetParent !== null)
+               || allInputs[0];
+    if (!input) return 'INPUT_NOT_FOUND';
+
+    input.scrollIntoView({ block: 'center' });
+    input.focus();
+
+    if (input.tagName === 'TEXTAREA' || input.tagName === 'INPUT') {
+      const proto = input.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+      if (setter) setter.call(input, text);
+      else input.value = text;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    } else {
+      const lines = text.split(/\r?\n/);
+      input.replaceChildren();
+      for (const line of lines) {
+        const p = document.createElement('p');
+        if (line.length > 0) p.textContent = line;
+        else p.appendChild(document.createElement('br'));
+        input.appendChild(p);
+      }
+      input.dispatchEvent(new InputEvent('input', {
+        bubbles: true,
+        cancelable: true,
+        inputType: 'insertFromPaste',
+        data: text
+      }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    const len = (input.innerText || input.value || '').trim().length;
+    return 'INJECTED_' + len;
+  } catch (err) {
+    return 'ERR_INJECT_' + (err && err.message ? err.message : String(err));
+  }
+})();
+""";
+
+            string injectRaw = await view.CoreWebView2.ExecuteScriptAsync(injectScript);
+            string injectRes = DecodeResult(injectRaw);
+            if (!injectRes.StartsWith("INJECTED_", StringComparison.OrdinalIgnoreCase))
+                return $"{displayName}: {injectRes}";
+
+            if (!autoSend)
+                return $"{displayName}: PASTED ({injectRes.Replace("INJECTED_", "")} chars)";
+
+            await Task.Delay(450);
+
+            string sendScript = $$"""
+(() => {
+  try {
+    const inputSel = {{inputSelJson}};
+    const sendSel = {{sendSelJson}};
+    const btns = Array.from(document.querySelectorAll(sendSel))
+      .filter(b => b.offsetParent !== null && !b.disabled && b.getAttribute('aria-disabled') !== 'true');
+    if (btns[0]) {
+      btns[0].click();
+      return 'SENT_CLICK';
+    }
+    const input = document.querySelector(inputSel);
+    if (input) {
+      input.focus();
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }));
+      input.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }));
+      return 'SENT_ENTER';
+    }
+    return 'SEND_BTN_NOT_FOUND';
+  } catch (err) {
+    return 'ERR_SEND_' + (err && err.message ? err.message : String(err));
+  }
+})();
+""";
+
+            string sendRaw = await view.CoreWebView2.ExecuteScriptAsync(sendScript);
+            string sendRes = DecodeResult(sendRaw);
+            return $"{displayName}: {sendRes} ({injectRes.Replace("INJECTED_", "")} chars)";
+        }
+
+        private static string DecodeResult(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw) || raw == "null")
+                return "NULL_RESULT";
+            try
+            {
+                return JsonSerializer.Deserialize<string>(raw) ?? raw.Trim('"');
+            }
+            catch
+            {
+                return raw.Trim('"');
+            }
+        }
+    }
+}

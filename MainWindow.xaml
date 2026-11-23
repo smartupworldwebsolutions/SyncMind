@@ -1,0 +1,91 @@
+﻿<Window x:Class="OmniAIHub.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="OmniAI Hub - Multi-AI Chat &amp; Sync Workspace"
+        Height="860" Width="1420"
+        Background="#0F1117" Foreground="#F3F4F6">
+  <Window.Resources>
+    <Style x:Key="DarkButton" TargetType="Button">
+      <Setter Property="Background" Value="#1E2230" />
+      <Setter Property="Foreground" Value="#E5E7EB" />
+      <Setter Property="BorderBrush" Value="#2E3448" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Padding" Value="9,5" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style x:Key="AccentButton" TargetType="Button" BasedOn="{StaticResource DarkButton}">
+      <Setter Property="Background" Value="#6366F1" />
+      <Setter Property="Foreground" Value="#FFFFFF" />
+      <Setter Property="BorderBrush" Value="#818CF8" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+  </Window.Resources>
+
+  <Grid Margin="10">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <!-- Top Command Bar -->
+    <Border Grid.Row="0" Background="#161925" BorderBrush="#262B3D" BorderThickness="1" CornerRadius="8" Padding="10,7" Margin="0,0,0,8">
+      <DockPanel>
+        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+          <Button x:Name="ReloadTabButton" Content="↻" ToolTip="Reload active tab" Style="{StaticResource DarkButton}" Margin="0,0,5,0" Click="ReloadTabButton_Click" />
+          <Button x:Name="NewChatButton" Content="+ Chat" ToolTip="Fresh chat in active tab" Style="{StaticResource DarkButton}" Margin="0,0,5,0" Click="NewChatButton_Click" />
+          <Button x:Name="SleepTabButton" Content="💤" ToolTip="Hibernate active tab to free RAM" Style="{StaticResource DarkButton}" Margin="0,0,5,0" Click="SleepTabButton_Click" />
+          <Button x:Name="SplitViewButton" Content="◫ Split" ToolTip="Toggle Side-by-Side Split View" Style="{StaticResource DarkButton}" Margin="0,0,5,0" Click="SplitViewButton_Click" />
+          <Button x:Name="SyncLogButton" Content="Log" Style="{StaticResource DarkButton}" Margin="0,0,5,0" Click="SyncLogButton_Click" />
+          <Button x:Name="SettingsButton" Content="⚙ Settings" Style="{StaticResource DarkButton}" Margin="0,0,12,0" Click="SettingsButton_Click" />
+
+          <TextBlock Text="Mode:" VerticalAlignment="Center" Foreground="#9CA3AF" Margin="0,0,4,0" />
+          <ComboBox x:Name="SyncModeCombo" Width="96" SelectedIndex="0" Margin="0,0,8,0">
+            <ComboBoxItem Content="Last Reply" Tag="last" />
+            <ComboBoxItem Content="Recent (8)" Tag="context" />
+          </ComboBox>
+
+          <TextBlock Text="From:" VerticalAlignment="Center" Foreground="#9CA3AF" Margin="0,0,4,0" />
+          <ComboBox x:Name="SourceProviderCombo" Width="110" Margin="0,0,6,0" />
+
+          <TextBlock Text="To:" VerticalAlignment="Center" Foreground="#9CA3AF" Margin="0,0,4,0" />
+          <ComboBox x:Name="TargetProviderCombo" Width="115" Margin="0,0,6,0" />
+
+          <Button x:Name="SwapButton" Content="⇄" ToolTip="Rotate From &lt;-&gt; To" Style="{StaticResource DarkButton}" Margin="0,0,5,0" Click="SwapButton_Click" />
+          <Button x:Name="SyncNowButton" Content="⚡ Sync Now" Style="{StaticResource AccentButton}" Padding="12,5" Click="SyncNowButton_Click" />
+        </StackPanel>
+
+        <TextBlock x:Name="StatusText" Text="OmniAI Hub - Loading workspace..." VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#A5B4FC" TextTrimming="CharacterEllipsis" Margin="0,0,12,0" />
+      </DockPanel>
+    </Border>
+
+    <!-- Dynamic Draggable Tab Strip + Add AI Button -->
+    <DockPanel Grid.Row="1" Margin="0,0,0,4">
+      <Button x:Name="QuickAddAiButton" DockPanel.Dock="Right" Content="+ Add AI / Account" Style="{StaticResource DarkButton}" Padding="10,4" Margin="8,0,0,0" Click="QuickAddAiButton_Click" />
+      <TabControl x:Name="ProviderTabs" Background="#0F1117" BorderThickness="0" SelectionChanged="ProviderTabs_SelectionChanged" />
+    </DockPanel>
+
+    <!-- Workspace Area (Single or Split View) -->
+    <Border Grid.Row="2" BorderBrush="#262B3D" BorderThickness="1" Background="#0F1117">
+      <Grid x:Name="WorkspaceGrid">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition x:Name="LeftPaneCol" Width="*" />
+          <ColumnDefinition x:Name="SplitterCol" Width="0" />
+          <ColumnDefinition x:Name="RightPaneCol" Width="0" />
+        </Grid.ColumnDefinitions>
+        <Grid x:Name="WebViewHostGrid" Grid.Column="0" />
+        <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Stretch" Background="#262B3D" />
+        <Grid x:Name="SplitRightHostGrid" Grid.Column="2" />
+      </Grid>
+    </Border>
+
+    <!-- Bottom Broadcast Bar -->
+    <Border Grid.Row="3" Background="#161925" BorderBrush="#262B3D" BorderThickness="1" CornerRadius="8" Padding="8" Margin="0,8,0,0">
+      <DockPanel>
+        <Button x:Name="SendButton" Content="Broadcast to Loaded" Style="{StaticResource AccentButton}" DockPanel.Dock="Right" Padding="14,6" Margin="8,0,0,0" Click="SendButton_Click" />
+        <TextBox x:Name="PromptBox" Background="#0F1117" Foreground="#F3F4F6" CaretBrush="#818CF8" BorderBrush="#2E3448" Padding="10,6" VerticalContentAlignment="Center" />
+      </DockPanel>
+    </Border>
+  </Grid>
+</Window>

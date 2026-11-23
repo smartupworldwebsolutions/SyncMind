@@ -1,0 +1,23 @@
+﻿{
+  "gemini": {
+    "name": "Gemini",
+    "url": "https://gemini.google.com/app",
+    "inputSelector": "div.ql-editor[contenteditable='true'][role='textbox'], div.ql-editor[contenteditable='true'], div[contenteditable='true']",
+    "sendButtonSelector": "button[aria-label*='Send'], button.send-button",
+    "lastMessageSelector": "model-response, message-content, .response-container"
+  },
+  "claude": {
+    "name": "Claude",
+    "url": "https://claude.ai/new",
+    "inputSelector": "[data-testid='chat-input'][contenteditable='true'], div.ProseMirror[contenteditable='true'], div[contenteditable='true']",
+    "sendButtonSelector": "button[aria-label*='Send'], button[type='submit']",
+    "lastMessageSelector": "div[data-testid='assistant-message'], .font-claude-response"
+  },
+  "chatgpt": {
+    "name": "ChatGPT",
+    "url": "https://chatgpt.com/",
+    "inputSelector": "#prompt-textarea[contenteditable='true'], div.ProseMirror[contenteditable='true'], div[contenteditable='true'][role='textbox']",
+    "sendButtonSelector": "button[data-testid='send-button'], button.composer-submit-button-color, button[aria-label*='Send']",
+    "lastMessageSelector": "[data-message-author-role='assistant'] .markdown, [data-message-author-role='assistant'], article[data-turn='assistant']"
+  }
+}
