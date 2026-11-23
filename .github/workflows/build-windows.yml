@@ -89,3 +89,14 @@ jobs:
           if (Test-Path wack-report.xml) { Copy-Item wack-report.xml staging/ }
           $files = Get-ChildItem staging/* | ForEach-Object { $_.FullName }
           gh release create $tag --title "OmniAI Hub $tag" --notes "Installer (direct download) and unsigned Store package. Windows may show a SmartScreen warning for the installer until it is code-signed." @files
+
+      # ---- Manual builds: refresh the fixed "latest" test release (same download link every time) ----
+      - name: Update latest test release
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --cleanup-tag --yes 2>$null
+          gh release create latest --prerelease --target ${{ github.sha }} --title "Latest test build" --notes "Automatic test build of main (commit ${{ github.sha }}). Installer is unsigned: Windows SmartScreen may warn." (Get-ChildItem staging/*.exe | ForEach-Object { $_.FullName })
+          exit 0
