@@ -633,7 +633,7 @@ namespace OmniAIHub
             bool compact = IsCompact;
             double inner = (TopBar.ActualWidth - 11) / ThemeManager.UiScale - 138 - 6;
 
-            bool small = compact || inner < 1060;
+            bool small = compact || inner < 800;   // Default layout always has the Sync strip on its own row, so it has the full width
             var labelVis = small ? Visibility.Collapsed : Visibility.Visible;
             SyncFromLabel.Visibility = labelVis;
             SyncToLabel.Visibility = labelVis;
@@ -647,7 +647,7 @@ namespace OmniAIHub
             RightHalf.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
             double rightNeeded = RightHalf.DesiredSize.Width + 10;
             double leftMin = compact ? 230 : 340;
-            bool twoRows = inner < rightNeeded + leftMin;
+            bool twoRows = !compact || inner < rightNeeded + leftMin;   // Default = two rows (tabs + window buttons, then Sync strip); Compact = one row
             SyncToLabel.Margin = small ? new Thickness(0) : new Thickness(8, 0, 6, 0);
             if (twoRows == _twoRows && TopBarGrid.RowDefinitions.Count > 0 && (Grid.GetRow(RightHalf) == (twoRows ? 1 : 0))) return;
             _twoRows = twoRows;
