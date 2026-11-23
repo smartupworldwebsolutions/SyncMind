@@ -3,6 +3,8 @@ name: Build Windows packages
 # Run by hand: GitHub > Actions > "Build Windows packages" > Run workflow.
 # Produces: installer .exe (direct download), unsigned Store .msix, and the WACK report.
 on:
+  push:
+    tags: ['v*']   # e.g. git tag v1.0.0 && git push origin v1.0.0 -> builds and publishes a Release
   workflow_dispatch:
     inputs:
       identity_name:
@@ -14,6 +16,9 @@ on:
       publisher_display_name:
         description: "Store PublisherDisplayName"
         default: "Smartupworld"
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -33,6 +38,9 @@ jobs:
         run: choco install innosetup -y --no-progress
       - name: Build installer .exe
         run: ./Packaging/build-installer.ps1
+        shell: pwsh
+      - name: Keep installer for the Release
+        run: New-Item staging -ItemType Directory -Force | Out-Null; Copy-Item dist/installer/*.exe staging/
         shell: pwsh
       - uses: actions/upload-artifact@v4
         with:
@@ -62,9 +70,22 @@ jobs:
 
       # ---- Unsigned MSIX for Partner Center (Store signs it) ----
       - name: Build Store MSIX
-        run: ./Packaging/build-msix.ps1 -Store -IdentityName "${{ inputs.identity_name }}" -Publisher "${{ inputs.publisher }}" -PublisherDisplayName "${{ inputs.publisher_display_name }}"
+        run: ./Packaging/build-msix.ps1 -Store -IdentityName "${{ inputs.identity_name || 'Smartupworld.OmniAIHub' }}" -Publisher "${{ inputs.publisher || 'CN=Smartupworld' }}" -PublisherDisplayName "${{ inputs.publisher_display_name || 'Smartupworld' }}"
         shell: pwsh
       - uses: actions/upload-artifact@v4
         with:
           name: OmniAIHub-store-msix
           path: dist/*.msix
+
+      # ---- Publish a GitHub Release when a version tag was pushed ----
+      - name: Create Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          Copy-Item (Get-ChildItem dist/*.msix | Select-Object -First 1).FullName "staging/OmniAIHub-Store-$tag.msix"
+          if (Test-Path wack-report.xml) { Copy-Item wack-report.xml staging/ }
+          $files = Get-ChildItem staging/* | ForEach-Object { $_.FullName }
+          gh release create $tag --title "OmniAI Hub $tag" --notes "Installer (direct download) and unsigned Store package. Windows may show a SmartScreen warning for the installer until it is code-signed." @files

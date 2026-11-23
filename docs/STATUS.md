@@ -21,6 +21,8 @@ Open items: user has NOT yet run commit 838e929+ (Stage 2: fast start, Synthesiz
 
 - 2026-11-24 (later) DONE, build-checked only: About window = Developer/Website/Email/Privacy/data folder (phone+address removed from About and AppLinks, decision: Store needs only email+website); DevBar height 28 and maximize overhang now per-monitor DPI (GetSystemMetricsForDpi + DpiChanged) to fix top/bottom bars touching edges; new Sync mode "Code / file" (WebViewBridge.ExtractLastBlockAsync: artifact/canvas panels then last <pre>/code-block, raw text); status bar warns when reply has images/files ("text only"); STORE_LISTING.md says Sync is text only. Selectors for artifact/canvas panels are GUESSES: test on real Claude/Gemini pages. File/image/zip transfer = v1.2 idea, not built.
 
+- 2026-11-24 Releases: pushing a tag like v1.0.0 (`git tag v1.0.0 && git push origin v1.0.0`) now makes the workflow build everything and publish a GitHub Release with the installer .exe, Store .msix and WACK report. Manual "Run workflow" still works (artifacts only). Not yet tested end-to-end.
+
 ## What exists
 Installed Windows desktop app (WPF, .NET 10, WebView2, ONNX). Repo: smartupworldwebsolutions/omniaihub (private, main). See BLUEPRINT.md.
 
