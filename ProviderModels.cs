@@ -36,6 +36,10 @@ namespace OmniAIHub
         public string InputSelector { get; set; } = "div[contenteditable='true'], textarea";
         public string SendButtonSelector { get; set; } = "button[aria-label*='Send'], button[data-testid*='send'], button[type='submit']";
         public string LastMessageSelector { get; set; } = "main";
+        /// <summary>Page zoom for this tab, 80-150 (100 = normal).</summary>
+        public int ZoomPercent { get; set; } = 100;
+        /// <summary>Optional custom CSS injected into this tab's pages after they load.</summary>
+        public string CustomCss { get; set; } = "";
     }
 
     public class AppUserSettings
@@ -51,6 +55,15 @@ namespace OmniAIHub
         public List<string>? BroadcastTabIds { get; set; }
         /// <summary>Show the slim Broadcast bar at the bottom (Ctrl+B toggles).</summary>
         public bool ShowBroadcastBar { get; set; } = true;
+        /// <summary>Skip the "hide this tab?" question for tabs that were never loaded (nothing to lose).</summary>
+        public bool SkipCloseConfirmForUnloaded { get; set; } = false;
+        /// <summary>Recently hidden tab ids, newest last (max 10). Ctrl+Shift+T brings the newest back.</summary>
+        public List<string> ClosedTabIds { get; set; } = new();
+        /// <summary>Sync wrapper: "raw", "factcheck", "improve", "summarize" or "lib:&lt;prompt id&gt;".</summary>
+        public string SyncWrapper { get; set; } = "raw";
+        public bool GlobalHotkeyEnabled { get; set; } = true;
+        /// <summary>For example "Alt+Shift+Space". Modifiers: Ctrl, Alt, Shift, Win.</summary>
+        public string GlobalHotkey { get; set; } = "Alt+Shift+Space";
         public List<AiTabProfile> Tabs { get; set; } = new();
 
         public string LabelFor(AiTabProfile t)

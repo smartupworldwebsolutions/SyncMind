@@ -58,3 +58,15 @@ AppxManifest.xml template ({{IDENTITY_NAME}}, {{PUBLISHER}}, {{VERSION}}, {{PUBL
 - HistoryWindow: search + type filter, Copy, Re-send (returns ResendEntry; MainWindow.OpenHistory re-sends to ToIds still enabled, else puts the text in PromptBox), Clear all.
 - Sending: SendTextToTabsAsync(text, targets, mode, from) is the one broadcast path (Broadcast button, Library, History) and logs history. Sync logs history itself.
 - Type-name traps: with UseWindowsForms, ContextMenu/MenuItem/Separator/MessageBox/Clipboard are ambiguous - write System.Windows.* in full.
+
+
+## 12 Prompt 2 Stage 1 (2026-11-24; checked against code at commit time)
+- **Close confirm**: `HideTab(id, confirm)` in MainWindow.xaml.cs asks via `ConfirmWindow.Ask` (new ConfirmWindow.xaml/.cs). Loaded tab = always asks; unloaded asks unless `AppUserSettings.SkipCloseConfirmForUnloaded`. Every hide pushes id on `ClosedTabIds` (max 10). `ReopenClosedTab()` pops newest still-disabled tab, enables, rebuilds, selects. Shortcut Ctrl+Shift+T is in `ShortcutFor` AND in the page script `ShortcutScript` (shift+KeyT). Tabs hidden from Settings are not pushed on the stack.
+- **Clear cache**: `ClearCacheAsync(id)` -> `Profile.ClearBrowsingDataAsync(DiskCache|CacheStorage)`; passed as 5th arg to `SettingsWindow`.
+- **Prompt cache**: `Stores._promptCache`; `LoadPrompts` returns copies, `SavePrompts` replaces cache then writes file. Edit prompts.json by hand only while the app is closed.
+- **Sync wrapper**: `AppUserSettings.SyncWrapper` ("raw","factcheck","improve","summarize","lib:<id>"); combo `WrapperCombo` filled by `FillWrapperCombo()` (called at load and after the Prompt Library closes); `WrapSyncPacket` used in `SyncNowButton_Click`; template uses `{{last_reply}}` else appends.
+- **Zoom/CSS**: `AiTabProfile.ZoomPercent`, `CustomCss`; `ApplyTabLook(id)` on NavigationCompleted and `ApplyAllTabLooks()` after Settings save; CSS lives in `<style id="omni-custom-css">`.
+- **Global hotkey**: `ApplyGlobalHotkey()` (user32 RegisterHotKey, HwndSource hook in `OnSourceInitialized`), settings `GlobalHotkeyEnabled`/`GlobalHotkey`; `RestoreAndFocusPrompt()` restores from tray and focuses `PromptBox`. Failure shows message in StatusText.
+- **Export chat**: `ExportChatAsync(id)` uses `ExtractTranscriptAsync(lastReplyOnly=false, 200000)`; extractor sees only ~10 recent turns.
+- **Trap**: every new setting must be copied in the `SettingsWindow` constructor and set in `Save_Click` (done for all new ones).
+- Not yet done (Stage 2): staggered load, reply-ready MutationObserver, AI Debate.

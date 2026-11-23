@@ -15,17 +15,21 @@ namespace OmniAIHub
         private readonly ObservableCollection<AiTabProfile> _tabs;
         private readonly Func<string, Task<string>>? _clearSession;
         private readonly Func<string, Task<string>>? _openDevTools;
+        private readonly Func<string, Task<string>>? _clearCache;
         private readonly HashSet<string> _savedIds;
         private bool _loadingDetails;
 
         public AppUserSettings ResultSettings { get; private set; }
 
         public SettingsWindow(AppUserSettings current, bool openProvidersTab = false,
-                              Func<string, Task<string>>? clearSession = null, Func<string, Task<string>>? openDevTools = null)
+                              Func<string, Task<string>>? clearSession = null, Func<string, Task<string>>? openDevTools = null,
+                              Func<string, Task<string>>? clearCache = null)
         {
             InitializeComponent();
             _clearSession = clearSession;
             _openDevTools = openDevTools;
+            _clearCache = clearCache;
+            foreach (int z in new[] { 80, 90, 100, 110, 125, 150 }) ZoomCombo.Items.Add(new ComboBoxItem { Content = z + "%", Tag = z });
             _savedIds = new HashSet<string>(current.Tabs.Select(t => t.Id));
 
 
@@ -38,6 +42,11 @@ namespace OmniAIHub
                 AutoSwitchTabOnSync = current.AutoSwitchTabOnSync,
                 MaxSyncChars = current.MaxSyncChars > 0 ? current.MaxSyncChars : 14000,
                 ShowBroadcastBar = current.ShowBroadcastBar,
+                SkipCloseConfirmForUnloaded = current.SkipCloseConfirmForUnloaded,
+                ClosedTabIds = new List<string>(current.ClosedTabIds ?? new List<string>()),
+                SyncWrapper = current.SyncWrapper,
+                GlobalHotkeyEnabled = current.GlobalHotkeyEnabled,
+                GlobalHotkey = current.GlobalHotkey,
                 AccountLabelMode = current.AccountLabelMode == "email" ? "email" : "name",
                 BroadcastTabIds = current.BroadcastTabIds == null ? null : new List<string>(current.BroadcastTabIds)
             };
@@ -47,6 +56,11 @@ namespace OmniAIHub
             MinimizeToTrayBox.IsChecked = ResultSettings.MinimizeToTray;
             HideOnCloseBox.IsChecked = ResultSettings.HideOnClose;
             ShowBroadcastBarBox.IsChecked = ResultSettings.ShowBroadcastBar;
+            SkipConfirmBox.IsChecked = ResultSettings.SkipCloseConfirmForUnloaded;
+            HotkeyEnabledBox.IsChecked = ResultSettings.GlobalHotkeyEnabled;
+            HotkeyCombo.SelectedIndex = 0;
+            for (int i = 0; i < HotkeyCombo.Items.Count; i++)
+                if (string.Equals(((ComboBoxItem)HotkeyCombo.Items[i]).Content?.ToString(), ResultSettings.GlobalHotkey, StringComparison.OrdinalIgnoreCase)) HotkeyCombo.SelectedIndex = i;
             AutoSendSyncBox.IsChecked = ResultSettings.AutoSendOnSync;
             AutoSwitchTabBox.IsChecked = ResultSettings.AutoSwitchTabOnSync;
             MaxCharsBox.Text = ResultSettings.MaxSyncChars.ToString();
@@ -87,6 +101,10 @@ namespace OmniAIHub
             InputSelBox.Text = t?.InputSelector ?? "";
             SendSelBox.Text = t?.SendButtonSelector ?? "";
             ReplySelBox.Text = t?.LastMessageSelector ?? "";
+            CssBox.Text = t?.CustomCss ?? "";
+            ZoomCombo.SelectedIndex = 2;
+            for (int i = 0; i < ZoomCombo.Items.Count; i++)
+                if (t != null && (int)((ComboBoxItem)ZoomCombo.Items[i]).Tag == t.ZoomPercent) ZoomCombo.SelectedIndex = i;
             _loadingDetails = false;
             // label mode applies to all tabs, keep it usable
             LabelModeCombo.IsEnabled = true;
@@ -106,6 +124,13 @@ namespace OmniAIHub
             t.InputSelector = InputSelBox.Text.Trim();
             t.SendButtonSelector = SendSelBox.Text.Trim();
             t.LastMessageSelector = ReplySelBox.Text.Trim();
+            t.CustomCss = CssBox.Text;
+        }
+
+        private void Zoom_Changed(object sender, SelectionChangedEventArgs e)
+        {
+            if (_loadingDetails || TabsListBox.SelectedItem is not AiTabProfile t) return;
+            if (ZoomCombo.SelectedItem is ComboBoxItem item && item.Tag is int z) t.ZoomPercent = z;
         }
 
         private void ResetSelectors_Click(object sender, RoutedEventArgs e)
@@ -162,6 +187,13 @@ namespace OmniAIHub
             if (System.Windows.MessageBox.Show(this, $"Log out of {t.Name} and delete this tab's cookies and saved site data?\n\nOther tabs are not affected.",
                     "Clear session", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
             Info(await _clearSession(t.Id));
+        }
+
+        private async void ClearCache_Click(object sender, RoutedEventArgs e)
+        {
+            if (TabsListBox.SelectedItem is not AiTabProfile t) { Info("Select a tab first."); return; }
+            if (!_savedIds.Contains(t.Id)) { Info("This tab is new - press Save & Apply first."); return; }
+            if (_clearCache != null) Info(await _clearCache(t.Id));
         }
 
         private async void DevTools_Click(object sender, RoutedEventArgs e)
@@ -275,6 +307,9 @@ namespace OmniAIHub
             ResultSettings.MinimizeToTray = MinimizeToTrayBox.IsChecked == true;
             ResultSettings.HideOnClose = HideOnCloseBox.IsChecked == true;
             ResultSettings.ShowBroadcastBar = ShowBroadcastBarBox.IsChecked == true;
+            ResultSettings.SkipCloseConfirmForUnloaded = SkipConfirmBox.IsChecked == true;
+            ResultSettings.GlobalHotkeyEnabled = HotkeyEnabledBox.IsChecked == true;
+            ResultSettings.GlobalHotkey = (HotkeyCombo.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Alt+Shift+Space";
             ResultSettings.AutoSendOnSync = AutoSendSyncBox.IsChecked == true;
             ResultSettings.AutoSwitchTabOnSync = AutoSwitchTabBox.IsChecked == true;
             ResultSettings.MaxSyncChars = int.TryParse(MaxCharsBox.Text, out int c) && c >= 2000 ? c : 14000;

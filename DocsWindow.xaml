@@ -45,6 +45,10 @@
         <TextBlock Style="{StaticResource H}" Text="Broadcast: one prompt, many AIs" />
         <TextBlock Style="{StaticResource P}" Text="In the bar at the bottom, tick the AIs you want, type your prompt and click 📡 Broadcast (or press Ctrl+Enter). Tabs that are not open yet are opened first. Hide the bar with the ▾ button or Ctrl+B to give the chat more height; bring it back with Ctrl+B or the ☰ menu. You can also turn it off in Settings > General." />
 
+        <TextBlock Style="{StaticResource H}" Text="Closing, reopening and exporting tabs" />
+        <TextBlock Style="{StaticResource P}" Text="Hiding a tab (x or middle-click) asks first, so a chat is never lost by accident. Open tabs always ask; in Settings you can skip the question for tabs that were never opened. Press Ctrl+Shift+T (or ☰ / tab right-click &gt; Reopen Closed Tab) to bring back the last hidden tab. Right-click a tab for Clear cache (keeps you logged in) and Export chat (.md), which saves the recent messages the page shows." />
+        <TextBlock Style="{StaticResource H}" Text="Sync wrappers, zoom and global shortcut" />
+        <TextBlock Style="{StaticResource P}" Text="Next to 'Last reply / Recent 8 msgs' choose how the copied text is wrapped: Raw, Fact-Check &amp; Critique, Improve &amp; Fix, Summarize, or your own - save a prompt in the Prompt Library with the category Wrapper (use {{last_reply}} where the copied text should go). In Settings > AI Tabs you can set a page zoom (80-150%) and custom CSS per tab. The global shortcut (default Alt+Shift+Space, change it in Settings > General) brings OmniAI Hub to the front from any app and puts the cursor in the Broadcast box." />
         <TextBlock Style="{StaticResource H}" Text="Prompt Library" />
         <TextBlock Style="{StaticResource P}" Text="Save prompts you use often (☰ menu > Prompt Library, or the 📚 button in the Broadcast bar). Group them by category, then insert one into the Broadcast box or broadcast it straight away. Write {{last_reply}} anywhere in a prompt and it is replaced with the last reply of the AI chosen in 'Sync from'." />
 

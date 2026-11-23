@@ -63,10 +63,14 @@ namespace OmniAIHub
             catch { }
         }
 
+        // Prompts are kept in memory after the first read; every save replaces the cache (write-through), so it never goes stale.
+        private static List<PromptTemplate>? _promptCache;
+
         public static List<PromptTemplate> LoadPrompts()
         {
+            if (_promptCache != null) return _promptCache.Select(p => new PromptTemplate { Id = p.Id, Title = p.Title, Category = p.Category, Text = p.Text }).ToList();
             var list = Read<PromptTemplate>(PromptsPath);
-            if (list != null) return list;
+            if (list != null) { _promptCache = list; return LoadPrompts(); }
             list = new List<PromptTemplate>
             {
                 new() { Title = "Review the last reply", Category = "Review", Text = "Please review this answer from another AI. Point out mistakes, missing points and what you would do better:\n\n{{last_reply}}" },
@@ -74,10 +78,14 @@ namespace OmniAIHub
                 new() { Title = "Explain simply", Category = "General", Text = "Explain this in plain, simple words for a non-technical person:\n\n" }
             };
             SavePrompts(list);
-            return list;
+            return LoadPrompts();
         }
 
-        public static void SavePrompts(List<PromptTemplate> items) => Write(PromptsPath, items);
+        public static void SavePrompts(List<PromptTemplate> items)
+        {
+            _promptCache = items.Select(p => new PromptTemplate { Id = p.Id, Title = p.Title, Category = p.Category, Text = p.Text }).ToList();
+            Write(PromptsPath, items);
+        }
 
         public static List<HistoryEntry> LoadHistory() => Read<HistoryEntry>(HistoryPath) ?? new List<HistoryEntry>();
         public static void SaveHistory(List<HistoryEntry> items) => Write(HistoryPath, items.Take(MaxHistory).ToList());

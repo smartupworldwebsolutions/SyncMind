@@ -9,6 +9,8 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
+using System.Runtime.InteropServices;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 
@@ -59,6 +61,7 @@ namespace OmniAIHub
             {
                 SaveUserSettings();
                 _tray?.Dispose();
+                if (_hotkeyRegistered) UnregisterHotKey(new WindowInteropHelper(this).Handle, HotkeyId);
                 _brain?.Dispose();
             };
         }
@@ -122,13 +125,15 @@ namespace OmniAIHub
             _brain = new SyncBrainService(AppContext.BaseDirectory);
             RebuildTabsAndDropdowns();
             _uiReady = true;
+            FillWrapperCombo();
             ApplyBroadcastBar();
             UpdateHints();
+            string? hotkeyError = ApplyGlobalHotkey();
 
             var enabled = _settings.Tabs.Where(t => t.Enabled).Take(3).ToList();
             StatusText.Text = $"{_brain.StatusSummary} | Loading primary AI tabs...";
             await Task.WhenAll(enabled.Select(t => EnsureTabLoadedAsync(t)));
-            StatusText.Text = $"{_brain.StatusSummary} | Ready ({_settings.Tabs.Count(t => t.Enabled)} AIs configured)";
+            StatusText.Text = hotkeyError ?? $"{_brain.StatusSummary} | Ready ({_settings.Tabs.Count(t => t.Enabled)} AIs configured)";
         }
 
         private string? ActiveTabId => (ProviderTabs.SelectedItem as TabItem)?.Tag?.ToString();
@@ -250,7 +255,7 @@ namespace OmniAIHub
             if (sender is System.Windows.Controls.Button b && b.Tag is string id) HideTab(id);
         }
 
-        private void HideTab(string id)
+        private void HideTab(string id, bool confirm = true)
         {
             var profile = _settings.Tabs.FirstOrDefault(t => t.Id == id);
             if (profile == null) return;
@@ -259,11 +264,45 @@ namespace OmniAIHub
                 StatusText.Text = "At least one AI tab must stay open.";
                 return;
             }
+            if (confirm)
+            {
+                bool loaded = _initializedIds.Contains(id);
+                if (loaded || !_settings.SkipCloseConfirmForUnloaded)
+                {
+                    string body = loaded
+                        ? $"The {_settings.DisplayName(profile)} tab is open and may have a chat in progress. Hiding it unloads the page. Your login is kept, and you can bring the tab back with Ctrl+Shift+T."
+                        : $"Hide the {_settings.DisplayName(profile)} tab? You can bring it back with Ctrl+Shift+T.";
+                    if (!ConfirmWindow.Ask(this, "Close this tab?", body, "Close Tab")) return;
+                }
+            }
+            _settings.ClosedTabIds.Remove(id);
+            _settings.ClosedTabIds.Add(id);
+            if (_settings.ClosedTabIds.Count > 10) _settings.ClosedTabIds.RemoveAt(0);
             profile.Enabled = false;
             if (_splitRightTabId == id) { _splitViewActive = false; _splitRightTabId = null; }
             SaveUserSettings();
             RebuildTabsAndDropdowns();
-            StatusText.Text = $"Hid the {profile.Name} tab. Bring it back in Settings > AI Tabs & Accounts.";
+            StatusText.Text = $"Hid the {profile.Name} tab. Press Ctrl+Shift+T to bring it back.";
+        }
+
+        /// <summary>Brings back the most recently hidden tab (Ctrl+Shift+T).</summary>
+        private void ReopenClosedTab()
+        {
+            while (_settings.ClosedTabIds.Count > 0)
+            {
+                string id = _settings.ClosedTabIds[^1];
+                _settings.ClosedTabIds.RemoveAt(_settings.ClosedTabIds.Count - 1);
+                var p = _settings.Tabs.FirstOrDefault(t => t.Id == id);
+                if (p == null || p.Enabled) continue;
+                p.Enabled = true;
+                SaveUserSettings();
+                RebuildTabsAndDropdowns();
+                SelectTabById(p.Id);
+                StatusText.Text = $"Brought back the {_settings.DisplayName(p)} tab.";
+                return;
+            }
+            SaveUserSettings();
+            StatusText.Text = "No closed tab to reopen.";
         }
 
         private void TabItem_PreviewMouseDown(object sender, MouseButtonEventArgs e)
@@ -450,6 +489,11 @@ namespace OmniAIHub
         }
 
         private void MenuNewTab_Click(object sender, RoutedEventArgs e) => OpenSettings(true);
+        private void MenuReopen_Click(object sender, RoutedEventArgs e) => ReopenClosedTab();
+        private void MenuExport_Click(object sender, RoutedEventArgs e)
+        {
+            if (ActiveTabId is string id) _ = ExportChatAsync(id);
+        }
         private void MenuSplit_Click(object sender, RoutedEventArgs e) => SplitViewButton_Click(sender, e);
         private void MenuBroadcastBar_Click(object sender, RoutedEventArgs e) => ToggleBroadcastBar();
         private void MenuSettings_Click(object sender, RoutedEventArgs e) => OpenSettings(false);
@@ -467,6 +511,7 @@ namespace OmniAIHub
 
             if (key == Key.B && !shift) return ToggleBroadcastBar;
             if (key == Key.T && !shift) return () => OpenSettings(true);
+            if (key == Key.T && shift) return ReopenClosedTab;
             if (key == Key.S && shift) return () => SplitViewButton_Click(this, new RoutedEventArgs());
             if (key == Key.Tab) { int dir = shift ? -1 : 1; return () => CycleTab(dir); }
             if (!shift)
@@ -508,7 +553,7 @@ namespace OmniAIHub
     if (!e.ctrlKey || e.altKey || e.metaKey) return;
     var c = e.code, hit = false;
     if (!e.shiftKey && (c === 'KeyB' || c === 'KeyT' || /^(Digit|Numpad)[1-9]$/.test(c))) hit = true;
-    if (e.shiftKey && c === 'KeyS') hit = true;
+    if (e.shiftKey && (c === 'KeyS' || c === 'KeyT')) hit = true;
     if (c === 'Tab') hit = true;
     if (!hit) return;
     e.preventDefault(); e.stopPropagation();
@@ -653,6 +698,9 @@ namespace OmniAIHub
                     }
                 };
 
+                string tabId = profile.Id;
+                view.CoreWebView2.NavigationCompleted += (_, _) => ApplyTabLook(tabId);
+
                 string url = !string.IsNullOrWhiteSpace(profile.LastUrl) ? profile.LastUrl : profile.Url;
                 if (!string.IsNullOrWhiteSpace(url))
                 {
@@ -783,14 +831,16 @@ namespace OmniAIHub
 
         private void OpenSettings(bool openProvidersTab)
         {
-            var dlg = new SettingsWindow(_settings, openProvidersTab, ClearSessionAsync, OpenDevToolsAsync) { Owner = this };
+            var dlg = new SettingsWindow(_settings, openProvidersTab, ClearSessionAsync, OpenDevToolsAsync, ClearCacheAsync) { Owner = this };
             if (dlg.ShowDialog() == true)
             {
                 _settings = dlg.ResultSettings;
                 SaveUserSettings();
                 RebuildTabsAndDropdowns();
                 ApplyBroadcastBar();
-                StatusText.Text = "Settings & AI tabs updated.";
+                ApplyAllTabLooks();
+                string? hkErr = ApplyGlobalHotkey();
+                StatusText.Text = hkErr ?? "Settings & AI tabs updated.";
             }
         }
 
@@ -938,7 +988,7 @@ namespace OmniAIHub
             var sb = new StringBuilder();
             sb.AppendLine($"[Synced from {srcName}]");
             sb.AppendLine(transcript);
-            string syncPacket = sb.ToString().Trim();
+            string syncPacket = WrapSyncPacket(sb.ToString().Trim());
             _lastSyncLog = syncPacket;
 
             if (_settings.AutoSwitchTabOnSync)
@@ -1044,7 +1094,11 @@ namespace OmniAIHub
                 StatusText.Text = await ClearSessionAsync(id);
             });
             menu.Items.Add(new System.Windows.Controls.Separator());
+            Add("🗑  Clear cache (keep login)", async () => StatusText.Text = await ClearCacheAsync(id));
+            Add("📝  Export chat (.md)", () => _ = ExportChatAsync(id));
+            menu.Items.Add(new System.Windows.Controls.Separator());
             Add("✕  Hide tab", () => HideTab(id));
+            Add("↩  Reopen closed tab   (Ctrl+Shift+T)", ReopenClosedTab);
             return menu;
         }
 
@@ -1088,11 +1142,197 @@ namespace OmniAIHub
             catch (Exception ex) { return $"Could not clear {name}: {ex.Message}"; }
         }
 
+
+        /// <summary>Deletes only the browser cache of one tab. Cookies and logins stay, so nobody is logged out.</summary>
+        public async Task<string> ClearCacheAsync(string id)
+        {
+            var p = _settings.Tabs.FirstOrDefault(t => t.Id == id);
+            string name = p != null ? _settings.DisplayName(p) : "this tab";
+            try
+            {
+                if (p == null || !_webViews.ContainsKey(id)) return "Save the settings first.";
+                await EnsureTabLoadedAsync(p);
+                var core = _webViews[id].CoreWebView2;
+                if (core == null) return $"{name} is not ready yet.";
+                await core.Profile.ClearBrowsingDataAsync(CoreWebView2BrowsingDataKinds.DiskCache | CoreWebView2BrowsingDataKinds.CacheStorage);
+                return $"Cleared the cache for {name}. You stay logged in.";
+            }
+            catch (Exception ex) { return $"Could not clear the cache for {name}: {ex.Message}"; }
+        }
+
+        /// <summary>Saves the recent messages of a tab as a Markdown file (the page only exposes the latest turns).</summary>
+        private async Task ExportChatAsync(string id)
+        {
+            var p = _settings.Tabs.FirstOrDefault(t => t.Id == id);
+            if (p == null || !_webViews.TryGetValue(id, out var view)) return;
+            try
+            {
+                await EnsureTabLoadedAsync(p);
+                StatusText.Text = $"Reading {_settings.DisplayName(p)}...";
+                string text = await WebViewBridge.ExtractTranscriptAsync(view, p.ProviderType, p.Name, false, 200000,
+                    DefaultProviders.ReplySelectorIsCustom(p) ? p.LastMessageSelector : null);
+                if (string.IsNullOrWhiteSpace(text)) { StatusText.Text = $"No messages found in {_settings.DisplayName(p)} yet."; return; }
+                var dlg = new Microsoft.Win32.SaveFileDialog
+                {
+                    Filter = "Markdown (*.md)|*.md",
+                    FileName = $"{p.Name}-chat-{DateTime.Now:yyyy-MM-dd-HHmm}.md".Replace(' ', '-')
+                };
+                if (dlg.ShowDialog(this) != true) { StatusText.Text = "Export cancelled."; return; }
+                string md = $"# {_settings.DisplayName(p)} chat\n\n_Exported from OmniAI Hub on {DateTime.Now:yyyy-MM-dd HH:mm}. Contains the most recent messages the page shows._\n\n{text}\n";
+                File.WriteAllText(dlg.FileName, md, new UTF8Encoding(false));
+                StatusText.Text = $"Saved chat to {Path.GetFileName(dlg.FileName)}.";
+            }
+            catch (Exception ex) { StatusText.Text = $"Could not export: {ex.Message}"; }
+        }
+
+        // ---------- Per-tab zoom + custom CSS ----------
+        private void ApplyTabLook(string id)
+        {
+            var p = _settings.Tabs.FirstOrDefault(t => t.Id == id);
+            if (p == null || !_webViews.TryGetValue(id, out var view) || view.CoreWebView2 == null) return;
+            try
+            {
+                int z = Math.Clamp(p.ZoomPercent <= 0 ? 100 : p.ZoomPercent, 80, 150);
+                view.ZoomFactor = z / 100.0;
+                string css = p.CustomCss ?? "";
+                string js = "(function(){var s=document.getElementById('omni-custom-css');"
+                          + (css.Trim().Length == 0
+                              ? "if(s)s.remove();"
+                              : "if(!s){s=document.createElement('style');s.id='omni-custom-css';(document.head||document.documentElement).appendChild(s);}s.textContent=" + JsonSerializer.Serialize(css) + ";")
+                          + "})();";
+                _ = view.CoreWebView2.ExecuteScriptAsync(js);
+            }
+            catch { }
+        }
+
+        private void ApplyAllTabLooks()
+        {
+            foreach (var id in _initializedIds.ToList()) ApplyTabLook(id);
+        }
+
+        // ---------- Sync wrappers ----------
+        private void FillWrapperCombo()
+        {
+            string want = _settings.SyncWrapper ?? "raw";
+            _updatingCombos = true;
+            WrapperCombo.Items.Clear();
+            void Add(string label, string tag) => WrapperCombo.Items.Add(new ComboBoxItem { Content = label, Tag = tag });
+            Add("Raw (as is)", "raw");
+            Add("Fact-Check & Critique", "factcheck");
+            Add("Improve & Fix", "improve");
+            Add("Summarize", "summarize");
+            foreach (var pr in Stores.LoadPrompts().Where(x => x.Category.Equals("Wrapper", StringComparison.OrdinalIgnoreCase)))
+                Add("★ " + pr.Title, "lib:" + pr.Id);
+            SelectComboByTag(WrapperCombo, want);
+            if (WrapperCombo.SelectedIndex < 0) WrapperCombo.SelectedIndex = 0;
+            _updatingCombos = false;
+        }
+
+        private void WrapperCombo_Changed(object sender, SelectionChangedEventArgs e)
+        {
+            if (_updatingCombos || !_uiReady) return;
+            string tag = SelectedTag(WrapperCombo) ?? "raw";
+            if (_settings.SyncWrapper == tag) return;
+            _settings.SyncWrapper = tag;
+            SaveUserSettings();
+        }
+
+        private string WrapSyncPacket(string packet)
+        {
+            string tag = _settings.SyncWrapper ?? "raw";
+            string? template = tag switch
+            {
+                "factcheck" => "Please fact-check and critique the answer below, written by another AI. List anything wrong, unsupported or missing, then give a corrected answer.\n\n{{last_reply}}",
+                "improve" => "Please improve and fix the answer below, written by another AI. Keep what is good, correct the mistakes and give me the better final version.\n\n{{last_reply}}",
+                "summarize" => "Please summarize the answer below in a few short bullet points.\n\n{{last_reply}}",
+                _ when tag.StartsWith("lib:") => Stores.LoadPrompts().FirstOrDefault(x => x.Id == tag[4..])?.Text,
+                _ => null
+            };
+            if (string.IsNullOrWhiteSpace(template)) return packet;
+            int i = template.IndexOf("{{last_reply}}", StringComparison.OrdinalIgnoreCase);
+            if (i < 0) return template.TrimEnd() + "\n\n" + packet;
+            return (template[..i] + packet + template[(i + "{{last_reply}}".Length)..]).Trim();
+        }
+
+        // ---------- Global hotkey (works while another app is in front) ----------
+        [DllImport("user32.dll")] private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
+        [DllImport("user32.dll")] private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+        private const int HotkeyId = 0x4F41;
+        private const int WM_HOTKEY = 0x0312;
+        private HwndSource? _hwndSource;
+        private bool _hotkeyRegistered;
+
+        protected override void OnSourceInitialized(EventArgs e)
+        {
+            base.OnSourceInitialized(e);
+            _hwndSource = HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);
+            _hwndSource?.AddHook(WndProc);
+        }
+
+        private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            if (msg == WM_HOTKEY && wParam.ToInt32() == HotkeyId)
+            {
+                handled = true;
+                Dispatcher.BeginInvoke(RestoreAndFocusPrompt);
+            }
+            return IntPtr.Zero;
+        }
+
+        public static bool TryParseHotkey(string text, out uint mods, out uint vk)
+        {
+            mods = 0; vk = 0;
+            foreach (var raw in (text ?? "").Split('+'))
+            {
+                string part = raw.Trim();
+                if (part.Length == 0) return false;
+                switch (part.ToLowerInvariant())
+                {
+                    case "ctrl": case "control": mods |= 0x2; break;
+                    case "alt": mods |= 0x1; break;
+                    case "shift": mods |= 0x4; break;
+                    case "win": mods |= 0x8; break;
+                    default:
+                        if (!Enum.TryParse<Key>(part, true, out var k) || k == Key.None) return false;
+                        vk = (uint)KeyInterop.VirtualKeyFromKey(k);
+                        break;
+                }
+            }
+            return mods != 0 && vk != 0;
+        }
+
+        /// <summary>(Re)registers the global hotkey from settings. Returns an error text, or null when fine.</summary>
+        private string? ApplyGlobalHotkey()
+        {
+            var handle = new WindowInteropHelper(this).Handle;
+            if (handle == IntPtr.Zero) return null;
+            if (_hotkeyRegistered) { UnregisterHotKey(handle, HotkeyId); _hotkeyRegistered = false; }
+            if (!_settings.GlobalHotkeyEnabled) return null;
+            if (!TryParseHotkey(_settings.GlobalHotkey, out uint mods, out uint vk))
+                return $"The shortcut \"{_settings.GlobalHotkey}\" is not valid.";
+            if (!RegisterHotKey(handle, HotkeyId, mods | 0x4000 /* no repeat */, vk))
+                return $"Another app already uses {_settings.GlobalHotkey}. Pick a different global shortcut in Settings > General.";
+            _hotkeyRegistered = true;
+            return null;
+        }
+
+        private void RestoreAndFocusPrompt()
+        {
+            _tray?.RestoreWindow();
+            if (!_settings.ShowBroadcastBar) SetBroadcastBarVisible(true);
+            Topmost = true; Topmost = false;   // makes Windows bring us to the front
+            Activate();
+            PromptBox.Focus();
+            Keyboard.Focus(PromptBox);
+        }
+
         // ---------- Prompt Library ----------
         private async void OpenPromptLibrary()
         {
             var dlg = new PromptLibraryWindow { Owner = this };
-            if (dlg.ShowDialog() != true || dlg.ChosenText == null) return;
+            bool chosen = dlg.ShowDialog() == true;
+            FillWrapperCombo();   // the library may have gained or lost "Wrapper" prompts
+            if (!chosen || dlg.ChosenText == null) return;
 
             string text = dlg.ChosenText;
             if (text.Contains("{{last_reply}}", StringComparison.OrdinalIgnoreCase))
