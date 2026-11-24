@@ -28,6 +28,8 @@ Pages: General & Tray, AI Tabs & Accounts, Sync Engine (configuration only; Abou
 ## 7 Tray (TrayIconManager.cs)
 NotifyIcon from Assets\StoreLogo.png. Minimize behaviour is handled in MainWindow via settings (MinimizeToTray default false). Close can hide to tray when HideOnClose is on.
 
+Single instance (added 2026-11-24, NOT yet compiled/tested on Windows): App.OnStartup first calls AcquireSingleInstance(): named Mutex `Local\SyncMind_SingleInstance_Mutex` + AutoReset EventWaitHandle `Local\SyncMind_Activate_Event`. Second launch signals the event and Shutdown(0) BEFORE base.OnStartup (StartupUri is processed there, so no window/tray icon is ever created). First instance runs a background listener thread that calls MainWindow.BringToFront() (public wrapper for RestoreAndFocusPrompt: tray restore + focus) via Dispatcher. `Local\` = one copy per Windows login session (Gemini suggested `Global\`, rejected: it would block a second user on the same PC). Mutex released in OnExit. If the guard throws, the app still starts (logged to crash.log).
+
 ## 8 Packaging (Packaging/)
 AppxManifest.xml template ({{IDENTITY_NAME}}, {{PUBLISHER}}, {{VERSION}}, {{PUBLISHER_DISPLAY_NAME}}); capabilities: internetClient + runFullTrust only; MinVersion 10.0.17763.0; x64. build-msix.ps1: publish self-contained win-x64 -> fill manifest -> makeappx -> (test mode) self-signed cert + install; -Store gives unsigned .msix for Partner Center. Version in csproj (Version/AssemblyVersion) and the script's -Version must match 4-part, last part 0.
 

@@ -1719,6 +1719,9 @@ namespace SyncMind
             return null;
         }
 
+        /// <summary>Called by App when a second launch is attempted: show, restore and focus this window.</summary>
+        public void BringToFront() => RestoreAndFocusPrompt();
+
         private void RestoreAndFocusPrompt()
         {
             _tray?.RestoreWindow();

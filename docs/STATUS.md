@@ -31,6 +31,9 @@ OPEN: only 1 Store screenshot uploaded (add 2-4 via an update later); Gemini inj
 
 - 2026-11-24 (later 2) Added: links that open a new window now go to the user's default browser (same-site links stay in the tab; Google/Microsoft/Apple/Auth0/Okta/GitHub sign-in popups stay in-app) via NewWindowRequested in InstallShortcutBridgeAsync; status bar (DevBarBorder) now has panel background, top line, padding, 12 px lighter text; new Sync mode "Page / selection" (WebViewBridge.ExtractPageAsync) so any website tab (e.g. Google) can feed an AI. User installed v1.0.0 installer on pain and it works. Next: Partner Center name + identity values -> Store MSIX; publish website pages (needs user yes); screenshots.
 
+## 2026-11-24 (latest) Single-instance guard added, build-checked only by CI
+- Two tray icons appeared because an old run (dotnet run / MSIX) was still alive beside SyncMind.exe. Fix: App.xaml.cs mutex + activate event (see BLUEPRINT 3b under section 8). Second launch now just focuses the running window. NEXT: user closes old tray icons, git pull, publish, test: start SyncMind twice (also minimized to tray) -> only one icon, window comes to front.
+
 ## What exists
 Installed Windows desktop app (WPF, .NET 10, WebView2, ONNX). Repo: smartupworldwebsolutions/syncmind (private, main). See BLUEPRINT.md.
 
