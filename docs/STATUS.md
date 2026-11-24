@@ -1,4 +1,4 @@
-﻿# SyncMind — STATUS (updated 2026-11-24, after Stage 2)
+# SyncMind — STATUS (updated 2026-11-24, after Stage 2)
 
 ## RENAMED 2026-11-24: OmniAI Hub -> SyncMind (this repo = smartupworldwebsolutions/syncmind; old repo `omniaihub` is the pre-rename copy, same history)
 STORE: SUBMITTED 2026-11-24 (Submission 1, In certification, publishes automatically when passed). Full log and Partner Center gotchas: docs/STORE_SUBMISSION_PLAYBOOK.md. Only 1 screenshot uploaded; add more via an update later. When live: send Store link, set $sm_store in theme page-syncmind.php.
@@ -9,9 +9,10 @@ Store reservation: name SyncMind, Package/Identity/Name Smartupworld.SyncMind, P
 
 - 2026-11-24 Layout pass 2: native title bar coloured to the app theme (DWM, WindowTheme.cs; Win11 colours, Win10 dark only); explicit AppUserModelID for unpackaged runs (taskbar icon refresh); ⚙ button removed (Settings via ☰); compact 28 px controls (24 in Compact mode) with matching tab pills/arrows/＋; responsive top bar (labels hide < 1060 px, Sync tools drop to 2nd row when too narrow; MinWidth 760, MinHeight 480); real AI icons on tabs from favicons (cached in Icons\<tabId>.png); Settings > Design page (Default / Compact = icon-only tabs); bottom bar: status | smartupworld.com | Developed By Smartupworld, 16 px. Builds 0/0; NOT seen on Windows.
 
-## START HERE in the next chat (2026-11-24)
-Code is v1.0-complete on main (latest commit: developer name fix after 18b6af1). User wants next: (A) Microsoft Store MSIX submission, (B) a normal Windows installer .exe for direct download (separate from the Store MSIX; plan: self-contained win-x64 publish + Inno Setup installer, unsigned or signed later; installer must not write to the install folder at run time).
-Open items: user has NOT yet run commit 838e929+ (Stage 2: fast start, Synthesize) on his PC; About still shows phone/address (asked user keep/remove, no answer); privacy policy must say text sent to AI sites goes to those providers (do not claim "no data leaves the PC"); page copy for smartupworld.com/syncmind and /privacy-policy goes to Gemini with a fact sheet; Store listing also needs screenshots, short description, category, age rating, reviewer note for runFullTrust.
+## START HERE in the next chat (2026-11-24, updated after Store submission)
+DONE: name reserved, identity set, WACK PASS, installer + Store MSIX built, website pages live (/syncmind/ and /syncmind-privacy-policy/ both PUBLISHED), new logo applied, Store listing filled in Partner Center, SUBMITTED for certification (Submission 1, In certification). Do NOT ask the user to reserve the name or send Identity values: they are in the 'Store reservation' line above.
+WAITING: Microsoft certification (hours to 3 business days, publishes automatically). When it passes: user sends the Store link -> set $sm_store in smartupworld-theme page-syncmind.php (pushes auto-deploy). If it fails: user pastes the report text.
+OPEN: only 1 Store screenshot uploaded (add 2-4 via an update later); Gemini injection fix + 'Code / file' and 'Page / selection' sync modes still not tested on a real PC; code-signing certificate and v1.1/v1.2 ideas are later. Old repo omniaihub is DELETED (2026-11-24).
 
 ## 2026-11-24 (late) Packaging automation added — NOT yet run
 - Added Packaging/installer.iss + build-installer.ps1 (Inno Setup, per-user by default, output dist/installer/SyncMind-Setup-1.0.0.exe), `-NoInstall` switch in build-msix.ps1, and .github/workflows/build-windows.yml (manual "Run workflow": build check, installer .exe, signed test MSIX, WACK via appcert.exe, unsigned Store MSIX; all uploaded as artifacts).
@@ -49,6 +50,7 @@ Installed Windows desktop app (WPF, .NET 10, WebView2, ONNX). Repo: smartupworld
 - Dropped from v1.0 (Store-safety / fragility): multi-round AI Debate automation, MutationObserver reply-ready dot.
 
 ## Next (in order)
+(Steps 0-5 below were the pre-submission plan and are ALL DONE. Kept only as history. Current next steps are in START HERE above.)
 0. User: git pull, dotnet run; test start-up speed, two accounts of the same AI still separate, ⚖ Synthesize. Then MSIX packaging (steps below).
 1. On the PC: git pull, `dotnet run`, quick click-test (tabs, Sync, Settings > About).
 2. Website: /syncmind/ is LIVE (theme template page-syncmind.php). /syncmind-privacy-policy/ is a DRAFT (WP page 50821): Mahmud must say "publish" BEFORE the Store submission, since Partner Center needs the URL to open. Set $sm_store in the theme once the Store listing is live.
